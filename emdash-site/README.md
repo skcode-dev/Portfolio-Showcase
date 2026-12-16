@@ -27,8 +27,8 @@ The CMS includes editable page copy, profile and experience, skills, projects, c
 To deploy manually, authenticate with Cloudflare and run:
 
 ```sh
-pnpm wrangler login
+pnpm exec cf auth login
 pnpm deploy
 ```
 
-Cloudflare Worker, D1, and R2 resources are configured in `wrangler.jsonc`. GitHub Actions deploys this app when changes under `emdash-site/` are pushed to `main`. CMS content changes are saved to D1 and do not require a code deployment.
+The Worker, D1, KV, R2, and cron configuration is in `cloudflare.config.ts`. GitHub Actions builds and deploys this app when changes under `emdash-site/` are pushed to `main`. CMS content changes are saved to D1 and do not require a code deployment.
