@@ -148,6 +148,7 @@ const pageCtx = createPublicPageContext({
 				<div class="footer-right">
 					<div class="theme-switcher"></div>
 					<p class="footer-powered">{copy.footerNote || ""}</p>
+					<a class="footer-admin-link" href="/_emdash/admin">CMS編集</a>
 				</div>
 			</div>
 		</footer>
@@ -360,6 +361,21 @@ const pageCtx = createPublicPageContext({
 			}
 
 			.footer-powered a:hover {
+				text-decoration: underline;
+			}
+
+			.footer-admin-link {
+				color: var(--color-muted);
+				font-size: 0.7rem;
+				opacity: 0.65;
+				text-decoration: none;
+				transition: opacity var(--transition-fast);
+			}
+
+			.footer-admin-link:hover,
+			.footer-admin-link:focus-visible {
+				color: var(--color-text);
+				opacity: 1;
 				text-decoration: underline;
 			}
 
