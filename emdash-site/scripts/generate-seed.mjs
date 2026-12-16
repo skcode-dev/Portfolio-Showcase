@@ -1,14 +1,14 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
-const root = resolve(import.meta.dirname, "../..");
+const root = resolve(import.meta.dirname, "..");
 const source = async (path) => JSON.parse(await readFile(resolve(root, path), "utf8"));
 
 const [projects, profile, techCategories, careerSkills] = await Promise.all([
 	source("src/data/projects.json"),
 	source("src/data/profile.json"),
 		source("src/data/techCategories.json"),
-	source("emdash-site/src/data/careerSkills.json"),
+	source("src/data/careerSkills.json"),
 ]);
 
 const pages = [
@@ -56,7 +56,8 @@ const running = [
 	{ distance: "Full Marathon", time: "3:28:53", event: "Kurobe Meisui Marathon", date: "2019-05-26" },
 ];
 
-const media = (path, alt) => ({ $media: { url: `https://portfolio-showcase-qarp.vercel.app${path}`, filename: path.split("/").at(-1), alt } });
+const mediaOrigin = (process.env.EMDASH_SEED_MEDIA_ORIGIN || "https://skcode.purple-pine-43a2.workers.dev").replace(/\/+$/, "");
+const media = (path, alt) => ({ $media: { url: `${mediaOrigin}${path}`, filename: path.split("/").at(-1), alt } });
 const fields = {
 	pages: [
 		{ slug: "section", label: "Section label", type: "string" },

@@ -12,7 +12,7 @@
     "tagline": "🍻✈️♨️🚗🏍️💻📱👕👟🏃🏀📷☕️🍜🏕️🔤",
     "logo": {
       "$media": {
-        "url": "https://portfolio-showcase-qarp.vercel.app/images/icon.png",
+        "url": "https://skcode.purple-pine-43a2.workers.dev/images/icon.png",
         "filename": "icon.png",
         "alt": "skCode"
       }
@@ -443,7 +443,7 @@
           "description": "Personal bests and race history.",
           "hero_image": {
             "$media": {
-              "url": "https://portfolio-showcase-qarp.vercel.app/images/running/running-shoes.jpg",
+              "url": "https://skcode.purple-pine-43a2.workers.dev/images/running/running-shoes.jpg",
               "filename": "running-shoes.jpg",
               "alt": "Race Results"
             }
@@ -461,7 +461,7 @@
           "bio": "🍻✈️♨️🚗🏍️💻📱👕👟🏃🏀📷☕️🍜🏕️🔤",
           "avatar": {
             "$media": {
-              "url": "https://portfolio-showcase-qarp.vercel.app/images/icon.png",
+              "url": "https://skcode.purple-pine-43a2.workers.dev/images/icon.png",
               "filename": "icon.png",
               "alt": "skCode portfolio avatar"
             }
@@ -985,7 +985,7 @@
           ],
           "image": {
             "$media": {
-              "url": "https://portfolio-showcase-qarp.vercel.app/images/goal-grid.png",
+              "url": "https://skcode.purple-pine-43a2.workers.dev/images/goal-grid.png",
               "filename": "goal-grid.png",
               "alt": "GoalGrid project image"
             }
@@ -1012,7 +1012,7 @@
           ],
           "image": {
             "$media": {
-              "url": "https://portfolio-showcase-qarp.vercel.app/images/route-generator.png",
+              "url": "https://skcode.purple-pine-43a2.workers.dev/images/route-generator.png",
               "filename": "route-generator.png",
               "alt": "Route Generator project image"
             }
@@ -1038,7 +1038,7 @@
           ],
           "image": {
             "$media": {
-              "url": "https://portfolio-showcase-qarp.vercel.app/images/bizbuz.png",
+              "url": "https://skcode.purple-pine-43a2.workers.dev/images/bizbuz.png",
               "filename": "bizbuz.png",
               "alt": "BizBuz project image"
             }
@@ -1064,7 +1064,7 @@
           ],
           "image": {
             "$media": {
-              "url": "https://portfolio-showcase-qarp.vercel.app/images/map-demo.png",
+              "url": "https://skcode.purple-pine-43a2.workers.dev/images/map-demo.png",
               "filename": "map-demo.png",
               "alt": "MapLibre Map Demo project image"
             }
@@ -1091,7 +1091,7 @@
           ],
           "image": {
             "$media": {
-              "url": "https://portfolio-showcase-qarp.vercel.app/images/kids-app.png",
+              "url": "https://skcode.purple-pine-43a2.workers.dev/images/kids-app.png",
               "filename": "kids-app.png",
               "alt": "Kids Chore Tracker project image"
             }
@@ -1117,7 +1117,7 @@
           ],
           "image": {
             "$media": {
-              "url": "https://portfolio-showcase-qarp.vercel.app/images/portfolio.png",
+              "url": "https://skcode.purple-pine-43a2.workers.dev/images/portfolio.png",
               "filename": "portfolio.png",
               "alt": "Portfolio Website project image"
             }
@@ -1143,7 +1143,7 @@
           ],
           "image": {
             "$media": {
-              "url": "https://portfolio-showcase-qarp.vercel.app/images/next-tasks.png",
+              "url": "https://skcode.purple-pine-43a2.workers.dev/images/next-tasks.png",
               "filename": "next-tasks.png",
               "alt": "Next.js Task Manager project image"
             }
@@ -1166,7 +1166,7 @@
           "image_position": "center bottom",
           "image": {
             "$media": {
-              "url": "https://portfolio-showcase-qarp.vercel.app/images/cars/lexus-nx.jpeg",
+              "url": "https://skcode.purple-pine-43a2.workers.dev/images/cars/lexus-nx.jpeg",
               "filename": "lexus-nx.jpeg",
               "alt": "Black Lexus NX 350h F SPORT by the water under a blue sky"
             }
@@ -1185,7 +1185,7 @@
           "image_position": "center",
           "image": {
             "$media": {
-              "url": "https://portfolio-showcase-qarp.vercel.app/images/cars/fj-cruiser.jpg",
+              "url": "https://skcode.purple-pine-43a2.workers.dev/images/cars/fj-cruiser.jpg",
               "filename": "fj-cruiser.jpg",
               "alt": "Beige Toyota FJ Cruiser photographed from the front"
             }
@@ -1204,7 +1204,7 @@
           "image_position": "center",
           "image": {
             "$media": {
-              "url": "https://portfolio-showcase-qarp.vercel.app/images/cars/celica.jpg",
+              "url": "https://skcode.purple-pine-43a2.workers.dev/images/cars/celica.jpg",
               "filename": "celica.jpg",
               "alt": "White Toyota Celica parked outdoors"
             }

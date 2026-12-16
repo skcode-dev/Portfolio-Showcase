@@ -4,10 +4,13 @@
       "id": "7",
       "title": "GoalGrid",
       "description": "A beautiful life goal management application that displays 8 life themes and their associated 8 specific action goals in a radial grid format.\n\nKey features:\n• Radial Grid Display - Beautiful visual representation of life goals in a circular layout\n• 8 Life Themes - Organized goals across different life areas (English, Software Skills, Health, Family, Work, Fitness, Mental Care, Lifestyle)\n• Goal Categorization - Icons to classify different types of goals (numerical, continuous, internal, restrictions/rewards)\n• Pastel Gradient Design - Aesthetically pleasing color scheme with smooth gradients\n• Responsive Layout - Mobile-friendly design that adapts to all screen sizes\n• Visual Hierarchy - Clear organization of goals with intuitive visual structure\n\nBuilt with Next.js and TypeScript, featuring a static design focused on beautiful goal visualization.",
-      "technologies": ["Next.js", "React", "TypeScript", "TailwindCSS"],
+      "technologies": [
+        "Next.js",
+        "React",
+        "TypeScript",
+        "TailwindCSS"
+      ],
       "image": "/images/goal-grid.png",
-      "url": "https://github.com/skcode-dev/GoalGrid",
-      "demoUrl": "https://goal-grid-psi.vercel.app/",
       "createdAt": "2025-06-22"
     },
     {
@@ -23,8 +26,6 @@
         "Google Places API"
       ],
       "image": "/images/route-generator.png",
-      "url": "https://github.com/skcode-dev/route-generator",
-      "demoUrl": "https://route-generator-alpha.vercel.app/",
       "createdAt": "2025-06-21"
     },
     {
@@ -39,8 +40,6 @@
         "OpenAI"
       ],
       "image": "/images/bizbuz.png",
-      "url": "https://github.com/skcode-dev/bizbuz",
-      "demoUrl": "https://bizbuz.vercel.app/",
       "createdAt": "2025-04-13"
     },
     {
@@ -55,8 +54,6 @@
         "Material UI"
       ],
       "image": "/images/map-demo.png",
-      "url": "https://github.com/skcode-dev/map-demo",
-      "demoUrl": "https://map-demo-theta.vercel.app/",
       "createdAt": "2025-03-29"
     },
     {
@@ -72,8 +69,6 @@
         "canvas-confetti"
       ],
       "image": "/images/kids-app.png",
-      "url": "https://github.com/skcode-dev/kids-app",
-      "demoUrl": "https://kids-app-eight.vercel.app/",
       "createdAt": "2025-03-30"
     },
     {
@@ -88,8 +83,6 @@
         "Framer Motion"
       ],
       "image": "/images/portfolio.png",
-      "url": "https://github.com/skcode-dev/Portfolio-Showcase",
-      "demoUrl": "https://portfolio-showcase-qarp.vercel.app/",
       "createdAt": "2025-03-27"
     },
     {
@@ -104,8 +97,6 @@
         "TailwindCSS"
       ],
       "image": "/images/next-tasks.png",
-      "url": "https://github.com/skcode-dev/next-tasks",
-      "demoUrl": "https://next-tasks-pi.vercel.app/",
       "createdAt": "2024-09-09"
     }
   ]
