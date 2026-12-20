@@ -17,6 +17,11 @@ const milestones = profile?.career_milestones ?? [];
 const automotive = profile?.automotive_experience ?? [];
 const profileTechCategories = Array.isArray(profile?.tech_categories) ? profile.tech_categories : [];
 const careerSkills = profileTechCategories.find((category: any) => category.id === "career-skills")?.skill_groups || seededCareerSkills;
+const bio = String(profile?.bio ?? "");
+const bioSegments = typeof Intl.Segmenter === "function"
+	? Array.from(new Intl.Segmenter("en", { granularity: "grapheme" }).segment(bio), ({ segment }) => segment).filter((segment) => segment.trim())
+	: [];
+const bioIcons = bioSegments.length > 0 && bioSegments.every((segment) => /[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Presentation}]/u.test(segment)) ? bioSegments : [];
 ---
 
 <Base title={page?.title || profile?.name || "skCode"} description={page?.description || profile?.bio}>
@@ -29,18 +34,18 @@ const careerSkills = profileTechCategories.find((category: any) => category.id =
 						<h1>{profile?.name || "skCode"}</h1>
 					</div>
 					<div class="profile-about">
-						<p>{profile?.bio}</p>
+						{bioIcons.length ? <div class="profile-bio-icons" aria-label="About me">
+							{bioIcons.map((icon) => <span class="profile-bio-icon">{icon}</span>)}
+						</div> : <p>{bio}</p>}
 						{page?.body && <div class="prose max-w-none text-[var(--muted)]"><PortableText value={page.body} /></div>}
 					</div>
 					<div class="profile-socials">
-						<div class="profile-active-socials" aria-label="Social links">
+						<div class="profile-social-grid" aria-label="Social links">
 							{Object.entries(profile?.social ?? {}).map(([platform, url]) =>
-								<a href={String(url)} target="_blank" rel="noopener noreferrer" aria-label={platform} class="profile-social">
-									{platform === "github" ? <FaGithub aria-hidden="true" /> : platform === "instagram" ? <FaInstagram aria-hidden="true" /> : platform === "threads" ? <FaThreads aria-hidden="true" /> : platform}
+								<a href={String(url)} target="_blank" rel="noopener noreferrer" aria-label={platform} title={platform} class="profile-social">
+									{platform === "github" ? <FaGithub aria-hidden="true" /> : platform === "instagram" ? <FaInstagram aria-hidden="true" /> : platform === "threads" ? <FaThreads aria-hidden="true" /> : <span aria-hidden="true">{platform.slice(0, 1).toUpperCase()}</span>}
 								</a>
 							)}
-						</div>
-						<div class="profile-future-socials" aria-label="Coming soon">
 							<button type="button" disabled aria-label="LinkedIn (coming soon)" title="Coming soon" class="profile-social"><FaLinkedin aria-hidden="true" /></button>
 							<button type="button" disabled aria-label="Note (coming soon)" title="Coming soon" class="profile-social"><span aria-hidden="true">note</span></button>
 							<button type="button" disabled aria-label="X (coming soon)" title="Coming soon" class="profile-social"><FaXTwitter aria-hidden="true" /></button>
@@ -110,33 +115,31 @@ const careerSkills = profileTechCategories.find((category: any) => category.id =
 	.career-skill-mark { display: inline-grid; min-width: 1rem; height: 1rem; flex: 0 0 auto; place-items: center; border-radius: .125rem; padding: 0 .125rem; color: #fff; font-size: .5rem; font-weight: 700; }
 	.career-timeline-progress { position: absolute; top: .75rem; bottom: .75rem; left: 2px; width: 2px; border-radius: 9999px; }
 	.career-timeline-progress { background: linear-gradient(to bottom, var(--accent), var(--accent-2)); transform: scaleY(0); transform-origin: top; will-change: transform; }
-	.profile-identity-card { display:grid; grid-template-columns:auto minmax(0, 1fr); align-items:center; gap:clamp(1rem, 4vw, 2.5rem); padding:clamp(.9rem, 3vw, 1.75rem); }
-	.profile-identity { min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.75rem; }
-	.profile-heading { min-width:0; text-align:center; }
-	.profile-about { min-width:0; text-align:center; }
+	.profile-identity-card { display:grid; grid-template-columns:auto minmax(0, 1fr); grid-template-areas:"avatar heading" "avatar bubble" "avatar about" "avatar socials"; align-items:center; gap:.4rem clamp(1rem, 3vw, 1.75rem); padding:clamp(.9rem, 3vw, 1.5rem); }
+	.profile-identity { display:contents; }
+	.profile-heading { grid-area:heading; min-width:0; text-align:left; align-self:end; }
+	.profile-about { grid-area:about; min-width:0; width:100%; text-align:left; }
 	.profile-about p { color:var(--muted); font-size:.875rem; line-height:1.6; overflow-wrap:anywhere; }
+	.profile-bio-icons { display:grid; grid-template-columns:repeat(8, minmax(0, 1fr)); gap:.25rem; width:min(100%, 23rem); }
+	.profile-bio-icon { display:grid; place-items:center; min-width:0; height:2rem; font-size:1.35rem; line-height:1; }
 	.profile-heading h1 { font-family:var(--font-display, system-ui, sans-serif); font-size:clamp(1.9rem, 5vw, 3.5rem); line-height:1.05; font-weight:700; letter-spacing:-.055em; color:var(--ink); overflow-wrap:anywhere; }
-	.profile-socials { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.65rem; }
-	.profile-active-socials, .profile-future-socials { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.4rem; }
-	.profile-social { display:inline-flex; align-items:center; justify-content:center; flex:none; width:36px; height:36px; border:1px solid var(--line); border-radius:50%; background:var(--sand-2); color:var(--ink); transition:transform .18s, border-color .18s; }
-	.profile-active-socials a:hover { transform:translateY(-2px); border-color:var(--accent); }
+	.profile-socials { grid-area:socials; width:100%; }
+	.profile-social-grid { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:.3rem; width:min(100%, 19rem); justify-items:center; }
+	.profile-social { display:inline-flex; align-items:center; justify-content:center; width:min(100%, 44px); aspect-ratio:1; border:1px solid var(--line); border-radius:50%; background:var(--sand-2); color:var(--ink); transition:transform .18s, border-color .18s; }
+	.profile-social-grid a:hover { transform:translateY(-2px); border-color:var(--accent); }
 	.profile-social :global(svg) { width:18px; height:18px; }
-	.profile-future-socials .profile-social { border-style:dashed; background:transparent; color:var(--muted); opacity:.65; cursor:not-allowed; }
-	.profile-future-socials span { font-size:.55rem; font-weight:700; }
+	.profile-social:disabled { border-style:dashed; background:transparent; color:var(--muted); opacity:.65; cursor:not-allowed; }
+	.profile-social span { font-size:.65rem; font-weight:700; }
 	@media (max-width:479px) {
-		.profile-identity-card { column-gap:.85rem; row-gap:.4rem; }
-		.profile-identity { gap:.5rem; }
-		.profile-socials { gap:.4rem; }
-		.profile-social { width:32px; height:32px; }
+		.profile-identity-card { grid-template-areas:"avatar heading" "avatar bubble" "about about" "socials socials"; column-gap:.85rem; row-gap:.5rem; }
+		.profile-bio-icons, .profile-social-grid { margin-inline:auto; }
 		.profile-social :global(svg) { width:16px; height:16px; }
 	}
 	@media (min-width:480px) {
 		.profile-heading h1 { font-size:clamp(2.25rem, 5vw, 3.5rem); }
-		.profile-future-socials { border-left:1px solid var(--line); padding-left:.65rem; }
 	}
 	@media (min-width:640px) {
 		.profile-identity-card { grid-template-columns:auto minmax(0, 420px); justify-content:center; }
-		.profile-identity { gap:1rem; }
 		.career-title { font-size:1.25rem; }
 		.career-skill-groups { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 		.career-skill-group { padding:1rem; }

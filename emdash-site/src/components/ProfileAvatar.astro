@@ -63,6 +63,7 @@ const { name } = Astro.props;
 		let turn = 1;
 		let visible = true;
 		let hovering = false;
+		let userControlled = false;
 		let pointer: { x: number; y: number; id: number; moved: boolean } | null = null;
 		let resetTimer = 0;
 		let trackingTimer = 0;
@@ -70,7 +71,7 @@ const { name } = Astro.props;
 		let animation: Animation | undefined;
 
 		const updateIdle = () => {
-			viewer.toggleAttribute("auto-rotate", visible && !motion.matches && !hovering && !pointer);
+			viewer.toggleAttribute("auto-rotate", visible && !motion.matches && !hovering && !pointer && !userControlled);
 		};
 		const setOrbit = (theta: number, phi: number) => {
 			viewer.setAttribute("camera-orbit", `${theta}deg ${phi}deg 95%`);
@@ -97,7 +98,7 @@ const { name } = Astro.props;
 			widget.classList.add("is-reacting");
 			if (!motion.matches) {
 				viewer.removeAttribute("auto-rotate");
-				setOrbit(turn * (14 + Math.random() * 10), 69);
+				if (!userControlled) setOrbit(turn * (14 + Math.random() * 10), 69);
 				turn *= -1;
 				animation?.cancel();
 				animation = figure.animate(
@@ -111,13 +112,20 @@ const { name } = Astro.props;
 				);
 			}
 			resetTimer = window.setTimeout(() => {
-				if (!motion.matches && !hovering) setOrbit(0, 75);
+				if (!motion.matches && !hovering && !pointer && !userControlled) setOrbit(0, 75);
 				reset();
 			}, 2300);
 		};
 
 		button.addEventListener("click", react);
 		viewer.addEventListener("pointerdown", (event: PointerEvent) => {
+			window.clearTimeout(trackingTimer);
+			window.clearTimeout(resetTimer);
+			if (trackingFrame) cancelAnimationFrame(trackingFrame);
+			trackingFrame = 0;
+			hovering = false;
+			widget.classList.remove("is-reacting");
+			live.textContent = "";
 			pointer = { x: event.clientX, y: event.clientY, id: event.pointerId, moved: false };
 			updateIdle();
 		});
@@ -133,15 +141,19 @@ const { name } = Astro.props;
 		window.addEventListener("pointercancel", (event: PointerEvent) => finishPointer(event, true));
 		const stopTracking = () => {
 			hovering = false;
-			if (!pointer && !motion.matches && !widget.classList.contains("is-reacting")) setOrbit(0, 75);
+			if (!pointer && !motion.matches && !userControlled && !widget.classList.contains("is-reacting")) setOrbit(0, 75);
 			updateIdle();
 		};
 		document.addEventListener("pointermove", (event) => {
 			if (pointer && pointer.id === event.pointerId) {
-				if (Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 10) pointer.moved = true;
+				if (Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 10) {
+					pointer.moved = true;
+					userControlled = true;
+					updateIdle();
+				}
 				return;
 			}
-			if (event.pointerType !== "mouse" || !visible || motion.matches || pointer || widget.classList.contains("is-reacting")) return;
+			if (event.pointerType !== "mouse" || !visible || motion.matches || pointer || userControlled || widget.classList.contains("is-reacting")) return;
 			hovering = true;
 			updateIdle();
 			window.clearTimeout(trackingTimer);
@@ -174,22 +186,22 @@ const { name } = Astro.props;
 			new IntersectionObserver(([entry]) => {
 				visible = entry.isIntersecting;
 				updateIdle();
-			}).observe(widget);
+			}).observe(figure);
 		}
 		updateIdle();
 	}
 </script>
 
 <style>
-	.avatar-widget { position:relative; display:flex; flex-direction:column; align-items:center; gap:.55rem; flex:none; width:108px; }
-	.profile-avatar-shell { position:relative; width:100%; aspect-ratio:1; border-radius:50%; }
-	.avatar-bubble { position:relative; z-index:2; display:grid; place-items:center; width:100%; min-height:2.5rem; border:2px solid var(--line); border-radius:.65rem; padding:.3rem .35rem; background:var(--paper); color:var(--ink); box-shadow:2px 3px 0 color-mix(in srgb, var(--line) 65%, transparent); font-family:var(--font-display, system-ui, sans-serif); font-size:.7rem; font-weight:700; line-height:1.15; text-align:center; }
-	.avatar-bubble::before { content:""; position:absolute; top:-.4rem; left:calc(50% - .3rem); width:.6rem; height:.6rem; border-top:2px solid var(--line); border-left:2px solid var(--line); background:var(--paper); transform:rotate(45deg); }
+	.avatar-widget { display:contents; }
+	.profile-avatar-shell { grid-area:avatar; position:relative; width:108px; aspect-ratio:1; border-radius:50%; align-self:center; }
+	.avatar-bubble { grid-area:bubble; justify-self:start; align-self:start; position:relative; z-index:2; display:grid; place-items:center; width:fit-content; max-width:100%; min-height:2rem; border:2px solid var(--line); border-radius:.65rem; padding:.3rem .65rem; background:var(--paper); color:var(--ink); box-shadow:2px 3px 0 color-mix(in srgb, var(--line) 65%, transparent); font-family:var(--font-display, system-ui, sans-serif); font-size:.7rem; font-weight:700; line-height:1.15; text-align:center; }
+	.avatar-bubble::before { content:""; position:absolute; left:-.4rem; top:calc(50% - .3rem); width:.6rem; height:.6rem; border-bottom:2px solid var(--line); border-left:2px solid var(--line); background:var(--paper); transform:rotate(45deg); }
 	.is-reacting .avatar-bubble, .is-reacting .avatar-bubble::before { border-color:var(--accent); }
 	.avatar-trigger { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 	.avatar-widget:has(.avatar-trigger:focus-visible) .avatar-figure { outline:2px solid var(--accent); outline-offset:4px; }
 	.reaction-live { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-	@media (min-width:375px) { .avatar-widget { width:120px; } }
-	@media (min-width:640px) { .avatar-widget { width:152px; gap:.5rem; } .avatar-bubble { font-size:.8rem; } }
-	@media (min-width:768px) { .avatar-widget { width:176px; } }
+	@media (min-width:375px) { .profile-avatar-shell { width:120px; } }
+	@media (min-width:640px) { .profile-avatar-shell { width:152px; } .avatar-bubble { font-size:.8rem; } }
+	@media (min-width:768px) { .profile-avatar-shell { width:176px; } }
 </style>
