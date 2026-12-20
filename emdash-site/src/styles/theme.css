@@ -63,3 +63,62 @@
 	color: #b7f3dc;
 	box-shadow: 0 0 0 3px rgba(88, 211, 162, 0.2), 0 4px 14px rgba(0, 0, 0, 0.3);
 }
+
+
+@view-transition {
+  navigation: auto;
+}
+
+/* Keep the navigation anchored while the page content changes. */
+header.nav-surface {
+  view-transition-name: site-navigation;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(site-navigation) {
+  animation: none;
+  z-index: 10;
+}
+
+::view-transition-old(site-navigation) {
+  display: none;
+}
+
+::view-transition-new(site-navigation) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  animation: content-out 220ms ease-out both;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: content-in 350ms cubic-bezier(.2, .7, .2, 1) both;
+  mix-blend-mode: normal;
+}
+
+@keyframes content-out {
+  from { opacity: 1; }
+  45% { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes content-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
+  header.nav-surface {
+    view-transition-name: none;
+  }
+}

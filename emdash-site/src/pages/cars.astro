@@ -7,23 +7,214 @@ import { entries, pageContent, interfaceCopy } from "../lib/cms";
 const [page, copy, cars] = await Promise.all([
 	pageContent("cars"), interfaceCopy(), entries("cars", { limit: 100, orderBy: { number: "desc" } }),
 ]);
+const carCount = String(cars.length).padStart(2, "0");
 ---
 
 <Base title={page?.title || "Cars I've Owned"} description={page?.description}>
-	<main class="min-h-screen px-4 pb-16 pt-20 sm:px-6 sm:pt-28 lg:px-8">
-		<div class="container max-w-6xl space-y-10">
+	<main class="cars-page min-h-screen px-4 pb-16 pt-16 sm:px-6 sm:pt-20 lg:px-8">
+		<div class="container max-w-6xl space-y-6 sm:space-y-8">
 			<PageIntro section={page?.section || "Cars"} title={page?.title || copy.cars || "Cars I've Owned"} description={page?.description} body={page?.body} />
-			<ol class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-				{cars.map((item) => <li class="section-shell relative min-h-64 overflow-hidden p-4">
-					<div class="relative flex h-full flex-col gap-5">
-						<div class="relative aspect-[4/3] overflow-hidden rounded-xl bg-[var(--sand-2)]">
-							{item.data.image && <Image image={item.data.image} alt={item.data.image.alt || item.data.model} class="h-full w-full object-cover" style={{ objectPosition: item.data.image_position || "center" }} />}
-							<span class="absolute left-3 top-3 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold tracking-widest text-white backdrop-blur-sm">{item.data.number}</span>
-						</div>
-						<div><p class="text-sm font-medium uppercase tracking-[0.16em] text-[var(--muted)]">{item.data.make}</p><h2 class="mt-1 text-3xl font-bold text-[var(--ink)]">{item.data.model}</h2>{item.data.years && <p class="mt-2 text-sm text-[var(--muted)]">{item.data.years}</p>}</div>
+			{cars.length ? (
+				<section class="showroom section-shell" data-showroom aria-label="Car showroom">
+					<div class="showroom-heading">
+						<h2>Showroom</h2>
+						<span>Photo collection</span>
 					</div>
-				</li>)}
-			</ol>
+					<div class="photo-stage" data-photo-stage tabindex="0" role="group" aria-label="Car photo gallery. Swipe or use the left and right arrow keys to change cars.">
+						{cars.map((car, index) => (
+							<div class="car-panel" data-car-panel={index} hidden={index !== 0}>
+								{car.data.image ? <>
+									<div class="photo-backdrop" aria-hidden="true"><Image image={car.data.image} alt="" /></div>
+									<div class="car-photo">
+										<Image image={car.data.image} alt={car.data.image.alt || `${car.data.make} ${car.data.model}`} style={{ objectPosition: car.data.image_position || "center" }} />
+									</div>
+								</> : <div class="photo-placeholder">No photo available</div>}
+							</div>
+						))}
+						<div class="stage-vignette" aria-hidden="true"></div>
+						<div class="stage-badge" aria-hidden="true"><span></span> CAR GALLERY</div>
+						<div class="stage-count" aria-hidden="true"><span data-car-count>01</span> / {carCount}</div>
+					</div>
+					<div class="showroom-info">
+						<div class="car-descriptions" aria-live="polite" aria-atomic="true">
+							{cars.map((car, index) => (
+								<div data-car-info={index} hidden={index !== 0}>
+									<p class="car-make">{car.data.make}</p>
+									<h3>{car.data.model}</h3>
+									{car.data.years && <p class="car-years">{car.data.years}</p>}
+								</div>
+							))}
+						</div>
+						<div class="gallery-controls">
+							<button type="button" data-car-prev aria-label="Previous car">←</button>
+							<button type="button" data-car-next aria-label="Next car">→</button>
+						</div>
+					</div>
+					<div class="car-utilities">
+						<p>Swipe to explore</p>
+						<button type="button" data-photo-open>View photo <span aria-hidden="true">↗</span></button>
+					</div>
+					<div class="car-thumbnails" aria-label="Choose a car">
+						{cars.map((car, index) => (
+							<button type="button" class="car-thumb" data-car-select={index} aria-pressed={index === 0 ? "true" : "false"}>
+								<span class="thumb-image">
+									{car.data.image && <Image image={car.data.image} alt="" style={{ objectPosition: car.data.image_position || "center" }} />}
+								</span>
+								<span class="thumb-copy"><small>{String(index + 1).padStart(2, "0")}</small><strong>{car.data.model}</strong></span>
+							</button>
+						))}
+					</div>
+					<dialog class="photo-dialog" data-photo-dialog aria-label="Car photo">
+						<div class="dialog-bar"><span data-dialog-title></span><button type="button" data-photo-close aria-label="Close photo">✕</button></div>
+						<img data-dialog-image alt="" />
+					</dialog>
+				</section>
+			) : <p class="section-shell p-5">No cars to show yet.</p>}
 		</div>
 	</main>
 </Base>
+
+<script>
+	for (const showroom of document.querySelectorAll<HTMLElement>("[data-showroom]")) {
+		const panels = Array.from(showroom.querySelectorAll<HTMLElement>("[data-car-panel]"));
+		const descriptions = Array.from(showroom.querySelectorAll<HTMLElement>("[data-car-info]"));
+		const thumbnails = Array.from(showroom.querySelectorAll<HTMLButtonElement>("[data-car-select]"));
+		const stage = showroom.querySelector<HTMLElement>("[data-photo-stage]");
+		const count = showroom.querySelector<HTMLElement>("[data-car-count]");
+		const dialog = showroom.querySelector<HTMLDialogElement>("[data-photo-dialog]");
+		const dialogImage = showroom.querySelector<HTMLImageElement>("[data-dialog-image]");
+		const dialogTitle = showroom.querySelector<HTMLElement>("[data-dialog-title]");
+		const openButton = showroom.querySelector<HTMLButtonElement>("[data-photo-open]");
+		const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+		let current = 0;
+		let swipe: { id: number; x: number; y: number } | null = null;
+		const select = (index: number) => {
+			if (!panels.length) return;
+			current = (index + panels.length) % panels.length;
+			panels.forEach((panel, i) => { panel.hidden = i !== current; });
+			descriptions.forEach((description, i) => { description.hidden = i !== current; });
+			thumbnails.forEach((button, i) => button.setAttribute("aria-pressed", String(i === current)));
+			const thumbnail = thumbnails[current];
+			const strip = thumbnail?.parentElement;
+			if (thumbnail && strip && strip.scrollWidth > strip.clientWidth) {
+				const offset = thumbnail.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+				strip.scrollTo({ left: strip.scrollLeft + offset - 8, behavior: motion.matches ? "instant" : "smooth" });
+			}
+			if (count) count.textContent = String(current + 1).padStart(2, "0");
+			if (openButton) openButton.disabled = !panels[current].querySelector(".car-photo img");
+		};
+		showroom.querySelector("[data-car-prev]")?.addEventListener("click", () => select(current - 1));
+		showroom.querySelector("[data-car-next]")?.addEventListener("click", () => select(current + 1));
+		for (const button of thumbnails) button.addEventListener("click", () => select(Number(button.dataset.carSelect)));
+		stage?.addEventListener("keydown", (event) => {
+			if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+			event.preventDefault();
+			select(current + (event.key === "ArrowRight" ? 1 : -1));
+		});
+		stage?.addEventListener("pointerdown", (event) => {
+			if (event.pointerType === "mouse") return;
+			swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+			stage.setPointerCapture(event.pointerId);
+		});
+		stage?.addEventListener("pointerup", (event) => {
+			if (!swipe || swipe.id !== event.pointerId) return;
+			const dx = event.clientX - swipe.x;
+			const dy = event.clientY - swipe.y;
+			swipe = null;
+			if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) select(current + (dx < 0 ? 1 : -1));
+		});
+		stage?.addEventListener("pointercancel", () => { swipe = null; });
+		stage?.addEventListener("pointermove", (event) => {
+			if (!stage || event.pointerType !== "mouse" || motion.matches) return;
+			const rect = stage.getBoundingClientRect();
+			const x = (event.clientX - rect.left) / rect.width - .5;
+			const y = (event.clientY - rect.top) / rect.height - .5;
+			stage.style.setProperty("--tilt-x", `${-y * 3}deg`);
+			stage.style.setProperty("--tilt-y", `${x * 4}deg`);
+			stage.style.setProperty("--light-x", `${50 + x * 35}%`);
+		});
+		stage?.addEventListener("pointerleave", () => {
+			stage.style.removeProperty("--tilt-x");
+			stage.style.removeProperty("--tilt-y");
+			stage.style.removeProperty("--light-x");
+		});
+		openButton?.addEventListener("click", () => {
+			const photo = panels[current]?.querySelector<HTMLImageElement>(".car-photo img");
+			if (!photo || !dialog || !dialogImage) return;
+			dialogImage.src = photo.currentSrc || photo.src;
+			dialogImage.alt = photo.alt;
+			if (dialogTitle) dialogTitle.textContent = descriptions[current]?.querySelector("h3")?.textContent || "Car photo";
+			dialog.showModal();
+		});
+		showroom.querySelector("[data-photo-close]")?.addEventListener("click", () => dialog?.close());
+		dialog?.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+		dialog?.addEventListener("close", () => openButton?.focus());
+		select(0);
+	}
+</script>
+
+<style>
+	.showroom { display:grid; grid-template-columns:minmax(0, 1.7fr) minmax(180px, .65fr); column-gap:clamp(1rem, 2.5vw, 2rem); align-items:center; padding:clamp(.85rem, 2.8vw, 1.75rem); }
+	.showroom-heading { grid-column:1 / -1; display:flex; align-items:baseline; justify-content:space-between; gap:.75rem; margin-bottom:.8rem; }
+	.showroom-heading h2 { color:var(--ink); font-size:clamp(1.5rem, 3vw, 2.2rem); font-weight:700; }
+	.showroom-heading span, .stage-badge, .stage-count, .car-make, .thumb-copy small { font-family:var(--font-display, system-ui, sans-serif); font-size:.68rem; font-weight:700; letter-spacing:.13em; text-transform:uppercase; }
+	.showroom-heading span { color:var(--accent); }
+	.photo-stage { grid-column:1; grid-row:2; width:100%; position:relative; isolation:isolate; overflow:hidden; aspect-ratio:16 / 9; min-height:220px; max-height:min(54vh, 490px); border:2px solid #0b1d3a; border-radius:1rem; background:#14233a; touch-action:pan-y; }
+	.photo-stage:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+	.car-panel, .photo-backdrop, .car-photo, .stage-vignette, .photo-placeholder { position:absolute; inset:0; }
+	.car-panel[hidden], [data-car-info][hidden] { display:none; }
+	.car-panel:not([hidden]) { animation:photo-appear .3s ease-out both; }
+	.photo-backdrop { overflow:hidden; opacity:.42; filter:blur(22px); transform:scale(1.12); }
+	.photo-backdrop :global(img), .car-photo :global(img) { display:block; width:100%; height:100%; }
+	.photo-backdrop :global(img) { object-fit:cover; }
+	.car-photo { transform:perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(1.025); transition:transform .25s ease-out; }
+	.car-photo :global(img) { object-fit:cover; }
+	.stage-vignette { pointer-events:none; background:linear-gradient(180deg, #07152870, transparent 22%, transparent 70%, #07152855), radial-gradient(ellipse at var(--light-x, 50%) 30%, #ffffff12, transparent 60%); }
+	.stage-badge, .stage-count { position:absolute; top:.85rem; color:#fff7df; background:#0b1d3ab8; border:1px solid #ffffff45; border-radius:999px; padding:.3rem .6rem; pointer-events:none; }
+	.stage-badge { left:.85rem; display:flex; align-items:center; gap:.4rem; }
+	.stage-badge span { width:.4rem; height:.4rem; border-radius:50%; background:#f3c623; }
+	.stage-count { right:.85rem; }
+	.photo-placeholder { display:grid; place-items:center; color:#e2e8f0; }
+	.showroom-info { grid-column:2; grid-row:2; align-self:center; display:flex; flex-direction:column; align-items:flex-start; gap:1rem; padding:0 0 2.5rem; }
+	.car-make { color:var(--accent); }
+	.car-descriptions h3 { color:var(--ink); font-size:clamp(1.7rem, 4vw, 3rem); line-height:1.1; font-weight:700; letter-spacing:-.04em; }
+	.car-years { color:var(--muted); font-size:.9rem; margin-top:.3rem; }
+	.gallery-controls { display:flex; flex:none; gap:.5rem; }
+	.gallery-controls button, .dialog-bar button { width:44px; height:44px; border:2px solid var(--line); border-radius:50%; background:var(--sand-2); color:var(--ink); font-size:1.15rem; font-weight:700; cursor:pointer; }
+	.gallery-controls button:hover, .car-thumb:hover { border-color:var(--accent); }
+	.car-utilities { grid-column:2; grid-row:2; align-self:end; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; margin:0; color:var(--muted); font-size:.75rem; }
+	.car-utilities button { padding:.35rem .55rem; border:1px solid var(--line); border-radius:.5rem; color:var(--ink); background:var(--paper); font-weight:700; cursor:pointer; }
+	.car-utilities button:disabled { opacity:.5; cursor:default; }
+	.car-thumbnails { grid-column:1 / -1; display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:.65rem; margin-top:1rem; }
+	.car-thumb { display:flex; align-items:center; gap:.65rem; min-width:0; border:1px solid var(--line); border-radius:.75rem; padding:.45rem; color:var(--ink); background:var(--paper); text-align:left; cursor:pointer; }
+	.car-thumb[aria-pressed="true"] { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+	.thumb-image { width:64px; height:48px; flex:none; overflow:hidden; border-radius:.4rem; background:var(--sand-2); }
+	.thumb-image :global(img) { width:100%; height:100%; object-fit:cover; }
+	.thumb-copy { display:grid; gap:.15rem; min-width:0; }
+	.thumb-copy small { color:var(--muted); font-size:.55rem; }
+	.thumb-copy strong { font-size:.8rem; line-height:1.2; overflow-wrap:anywhere; }
+	.photo-dialog { position:fixed; inset:0; width:min(92vw, 1100px); max-width:none; max-height:92vh; margin:auto; border:1px solid #52657c; border-radius:1rem; padding:.75rem; background:#0b1729; color:#f8fafc; }
+	.photo-dialog::backdrop { background:#020817d9; }
+	.dialog-bar { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:0 .25rem .6rem; font-weight:700; }
+	.dialog-bar button { background:#1e3049; border-color:#52657c; color:#fff; }
+	.photo-dialog img { display:block; width:100%; height:min(72vh, 720px); object-fit:contain; }
+	@keyframes photo-appear { from { opacity:.55; } to { opacity:1; } }
+	@media (max-width:760px) {
+		.showroom { display:block; }
+		.showroom-info { flex-direction:row; align-items:center; justify-content:space-between; padding:1rem .1rem .4rem; }
+		.car-utilities { margin:.35rem 0 .8rem; }
+	}
+	@media (max-width:640px) {
+		.photo-stage { aspect-ratio:4 / 3; max-height:50vh; min-height:180px; border-radius:.75rem; }
+		.stage-badge, .stage-count { top:.55rem; font-size:.55rem; }
+		.stage-badge { left:.55rem; } .stage-count { right:.55rem; }
+		.car-thumbnails { display:flex; overflow-x:auto; scroll-snap-type:x proximity; padding:.15rem .1rem .45rem; }
+		.car-thumb { flex:0 0 145px; scroll-snap-align:start; }
+		.thumb-image { width:48px; height:42px; }
+		.showroom-info { padding-top:.75rem; }
+	}
+	@media (prefers-reduced-motion:reduce) {
+		.car-panel:not([hidden]) { animation:none; }
+		.car-photo { transform:none; transition:none; }
+	}
+</style>

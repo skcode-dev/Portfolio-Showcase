@@ -1,0 +1,82 @@
+---
+import { buildGlobeDestinations } from "../lib/globe-destinations";
+
+interface Props {
+	visits: any[];
+}
+const destinations = buildGlobeDestinations(Astro.props.visits);
+const first = destinations[0];
+---
+
+{first && (
+	<section class="section-shell globe-showcase" data-travel-globe data-locations={JSON.stringify(destinations)} aria-labelledby="globe-heading">
+		<div class="globe-heading">
+			<p class="globe-kicker">Interactive Atlas</p>
+			<h2 id="globe-heading">Travel Globe</h2>
+		</div>
+		<div class="globe-layout">
+			<div class="globe-stage">
+				<div class="stage-label"><span>World Atlas</span><span>3D View</span></div>
+				<div class="globe-interaction" data-globe-interaction tabindex="0" role="group" aria-label="Interactive globe. Use arrow keys to rotate and Enter to select the nearest marker.">
+					<canvas aria-hidden="true"></canvas>
+				</div>
+				<p class="stage-hint">Drag to rotate · Select a marker</p>
+				<div class="globe-controls" aria-label="Globe controls">
+					<button type="button" data-globe-left aria-label="Rotate left">←</button>
+					<button type="button" data-globe-reset>Reset view</button>
+					<button type="button" data-globe-right aria-label="Rotate right">→</button>
+				</div>
+				<div class="globe-announcement" aria-live="polite" aria-atomic="true">
+					<h3 data-globe-title>{first.name}</h3>
+					<ul data-globe-visits>
+						{first.visits.map((visit) => <li>{[visit.label, visit.cities].filter(Boolean).join(" · ")}</li>)}
+					</ul>
+				</div>
+			</div>
+		</div>
+		<p class="map-credit">Map data by <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a></p>
+	</section>
+)}
+
+<script>
+	import { initTravelGlobe } from "../lib/travel-globe";
+
+	for (const root of document.querySelectorAll<HTMLElement>("[data-travel-globe]")) {
+		initTravelGlobe(root);
+	}
+</script>
+
+<style>
+	.globe-showcase { padding:clamp(1rem, 3vw, 1.75rem); }
+	.globe-heading { display:flex; align-items:baseline; justify-content:space-between; gap:.5rem; margin-bottom:.65rem; }
+	.globe-kicker, .stage-label { font-family:var(--font-display, system-ui, sans-serif); font-size:.68rem; font-weight:700; letter-spacing:.13em; text-transform:uppercase; }
+	.globe-kicker { color:var(--accent); order:1; }
+	h2 { font-size:clamp(1.5rem, 3vw, 2rem); font-weight:700; line-height:1.1; color:var(--ink); }
+	.globe-stage { position:relative; max-width:760px; margin:0 auto; overflow:hidden; border:2px solid #0b1d3a; border-radius:1rem; padding:1rem; color:#d9ebf4; background:radial-gradient(ellipse at 50% 42%, #234564, transparent 65%), linear-gradient(#7299b51c 1px, transparent 1px), linear-gradient(90deg, #7299b51c 1px, transparent 1px), #0c1b30; background-size:auto, 24px 24px, 24px 24px, auto; }
+	.stage-label { display:flex; justify-content:space-between; gap:.5rem; color:#a4c2d5; font-size:.6rem; }
+	.globe-interaction { --globe-space:calc(100vh - 375px); width:min(100%, 420px, max(190px, var(--globe-space))); margin:0 auto; border-radius:50%; cursor:grab; touch-action:pan-y; }
+	.globe-interaction:active { cursor:grabbing; }
+	.globe-interaction:focus-visible { outline:2px solid #f3c623; outline-offset:2px; }
+	canvas { display:block; width:100%; height:auto; aspect-ratio:1; touch-action:pan-y; }
+	.stage-hint { text-align:center; color:#b3c9dc; font-size:.75rem; }
+	.globe-controls { display:flex; justify-content:center; gap:.45rem; margin-top:.7rem; }
+	.globe-controls button { min-height:38px; min-width:38px; border:1px solid #54718b; border-radius:.55rem; padding:.35rem .7rem; color:#e0edf7; background:#162e47; font-size:.78rem; font-weight:700; cursor:pointer; }
+	.globe-controls button:hover { border-color:#f3c623; }
+	.globe-announcement { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+	.map-credit { margin-top:1rem; color:var(--muted); font-size:.7rem; }
+	.map-credit a { text-decoration:underline; }
+	@supports (height:100svh) {
+		.globe-interaction { --globe-space:calc(100svh - 375px); }
+	}
+	@media (max-width:760px) {
+		.globe-stage { padding:.75rem; }
+		.globe-interaction { --globe-space:calc(100vh - 415px); width:min(100%, 340px, max(190px, var(--globe-space))); }
+		.globe-controls button { min-height:44px; }
+		.globe-controls button { min-width:44px; }
+	}
+	@supports (height:100svh) {
+		@media (max-width:760px) {
+			.globe-interaction { --globe-space:calc(100svh - 415px); }
+		}
+	}
+</style>

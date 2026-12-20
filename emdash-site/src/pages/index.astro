@@ -5,49 +5,48 @@ import { FaInstagram, FaLinkedin, FaThreads, FaXTwitter } from "react-icons/fa6"
 import Base from "../layouts/Base.astro";
 import ProfileAvatar from "../components/ProfileAvatar.astro";
 import CareerSkillIcon from "../components/CareerSkillIcon";
-import { entries, pageContent, profileContent, interfaceCopy } from "../lib/cms";
-import { usedTechnologyCategories } from "../lib/tech-categories";
+import { pageContent, profileContent, interfaceCopy } from "../lib/cms";
 import seededCareerSkills from "../data/careerSkills.json";
 
-const [page, profile, copy, projects] = await Promise.all([
+const [page, profile, copy] = await Promise.all([
 	pageContent("home"),
 	profileContent(),
 	interfaceCopy(),
-	entries("projects", { limit: 100 }),
 ]);
 const milestones = profile?.career_milestones ?? [];
 const automotive = profile?.automotive_experience ?? [];
 const profileTechCategories = Array.isArray(profile?.tech_categories) ? profile.tech_categories : [];
-const categories = usedTechnologyCategories(profileTechCategories, projects);
 const careerSkills = profileTechCategories.find((category: any) => category.id === "career-skills")?.skill_groups || seededCareerSkills;
 ---
 
 <Base title={page?.title || profile?.name || "skCode"} description={page?.description || profile?.bio}>
 	<div class="min-h-screen pb-16 pt-16 sm:pt-20">
 		<div class="container max-w-5xl space-y-5 px-3 sm:space-y-8 sm:px-4">
-			<section class="section-shell p-3 sm:p-6">
-				<div class="flex items-center gap-3 min-[375px]:gap-4 sm:gap-6">
-					<ProfileAvatar name={profile?.name || "skCode"} />
-					<div class="min-w-0 flex-1 space-y-2 sm:space-y-3">
-						<h1 class="text-2xl font-semibold text-[var(--ink)] min-[375px]:text-3xl sm:text-4xl">{profile?.name || "skCode"}</h1>
-						<div class="profile-socials flex flex-nowrap">
+			<section class="section-shell profile-identity-card">
+				<ProfileAvatar name={profile?.name || "skCode"} />
+				<div class="profile-identity">
+					<div class="profile-heading">
+						<h1>{profile?.name || "skCode"}</h1>
+					</div>
+					<div class="profile-about">
+						<p>{profile?.bio}</p>
+						{page?.body && <div class="prose max-w-none text-[var(--muted)]"><PortableText value={page.body} /></div>}
+					</div>
+					<div class="profile-socials">
+						<div class="profile-active-socials" aria-label="Social links">
 							{Object.entries(profile?.social ?? {}).map(([platform, url]) =>
-								<a href={String(url)} target="_blank" rel="noopener noreferrer" aria-label={platform} class="profile-social link-ghost inline-flex shrink-0 items-center justify-center rounded-full border border-[var(--line)] bg-[color-mix(in_srgb,_var(--sand-2)_60%,_transparent)]">
+								<a href={String(url)} target="_blank" rel="noopener noreferrer" aria-label={platform} class="profile-social">
 									{platform === "github" ? <FaGithub aria-hidden="true" /> : platform === "instagram" ? <FaInstagram aria-hidden="true" /> : platform === "threads" ? <FaThreads aria-hidden="true" /> : platform}
 								</a>
 							)}
-							<button type="button" disabled aria-label="LinkedIn (coming soon)" title="Coming soon" class="future-social profile-social inline-flex shrink-0 cursor-not-allowed items-center justify-center rounded-full border border-dashed border-[var(--line)] bg-transparent" style="opacity:.48;filter:grayscale(1)"><FaLinkedin aria-hidden="true" /></button>
-							<button type="button" disabled aria-label="note (coming soon)" title="Coming soon" class="future-social profile-social inline-flex shrink-0 cursor-not-allowed items-center justify-center rounded-full border border-dashed border-[var(--line)] bg-transparent" style="opacity:.48;filter:grayscale(1)"><span aria-hidden="true">note</span></button>
-							<button type="button" disabled aria-label="X (coming soon)" title="Coming soon" class="future-social profile-social inline-flex shrink-0 cursor-not-allowed items-center justify-center rounded-full border border-dashed border-[var(--line)] bg-transparent" style="opacity:.48;filter:grayscale(1)"><FaXTwitter aria-hidden="true" /></button>
+						</div>
+						<div class="profile-future-socials" aria-label="Coming soon">
+							<button type="button" disabled aria-label="LinkedIn (coming soon)" title="Coming soon" class="profile-social"><FaLinkedin aria-hidden="true" /></button>
+							<button type="button" disabled aria-label="Note (coming soon)" title="Coming soon" class="profile-social"><span aria-hidden="true">note</span></button>
+							<button type="button" disabled aria-label="X (coming soon)" title="Coming soon" class="profile-social"><FaXTwitter aria-hidden="true" /></button>
 						</div>
 					</div>
 				</div>
-			</section>
-
-			<section class="section-shell space-y-3 p-3 sm:p-6">
-				<div class="flex items-center gap-2"><span class="text-[var(--accent)]" aria-hidden="true">◉</span><h2 class="text-xl font-semibold text-[var(--ink)] sm:text-2xl">{copy.aboutMe || "About Me"}</h2></div>
-				<p class="leading-relaxed text-[var(--muted)]">{profile?.bio}</p>
-				{page?.body && <div class="prose max-w-none text-[var(--muted)]"><PortableText value={page.body} /></div>}
 			</section>
 
 			<section id="career-journey" class="section-shell space-y-4 p-3 sm:p-6">
@@ -111,28 +110,41 @@ const careerSkills = profileTechCategories.find((category: any) => category.id =
 	.career-skill-mark { display: inline-grid; min-width: 1rem; height: 1rem; flex: 0 0 auto; place-items: center; border-radius: .125rem; padding: 0 .125rem; color: #fff; font-size: .5rem; font-weight: 700; }
 	.career-timeline-progress { position: absolute; top: .75rem; bottom: .75rem; left: 2px; width: 2px; border-radius: 9999px; }
 	.career-timeline-progress { background: linear-gradient(to bottom, var(--accent), var(--accent-2)); transform: scaleY(0); transform-origin: top; will-change: transform; }
-	.future-social span { font-size: .58rem; font-weight: 800; letter-spacing: -.04em; }
-	.profile-socials { gap: 4px; }
-	.profile-social { width: 28px; height: 28px; }
-	.profile-social svg { width: 16px; height: 16px; }
-	.future-social span { font-size: .54rem; }
-	.future-social { border-style: dashed; }
-	@media (min-width: 360px) {
-		.profile-socials { gap: 6px; }
-		.profile-social { width: 32px; height: 32px; }
-		.profile-social svg { width: 18px; height: 18px; }
-		.future-social span { font-size: .62rem; }
+	.profile-identity-card { display:grid; grid-template-columns:auto minmax(0, 1fr); align-items:center; gap:clamp(1rem, 4vw, 2.5rem); padding:clamp(.9rem, 3vw, 1.75rem); }
+	.profile-identity { min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.75rem; }
+	.profile-heading { min-width:0; text-align:center; }
+	.profile-about { min-width:0; text-align:center; }
+	.profile-about p { color:var(--muted); font-size:.875rem; line-height:1.6; overflow-wrap:anywhere; }
+	.profile-heading h1 { font-family:var(--font-display, system-ui, sans-serif); font-size:clamp(1.9rem, 5vw, 3.5rem); line-height:1.05; font-weight:700; letter-spacing:-.055em; color:var(--ink); overflow-wrap:anywhere; }
+	.profile-socials { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.65rem; }
+	.profile-active-socials, .profile-future-socials { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.4rem; }
+	.profile-social { display:inline-flex; align-items:center; justify-content:center; flex:none; width:36px; height:36px; border:1px solid var(--line); border-radius:50%; background:var(--sand-2); color:var(--ink); transition:transform .18s, border-color .18s; }
+	.profile-active-socials a:hover { transform:translateY(-2px); border-color:var(--accent); }
+	.profile-social :global(svg) { width:18px; height:18px; }
+	.profile-future-socials .profile-social { border-style:dashed; background:transparent; color:var(--muted); opacity:.65; cursor:not-allowed; }
+	.profile-future-socials span { font-size:.55rem; font-weight:700; }
+	@media (max-width:479px) {
+		.profile-identity-card { column-gap:.85rem; row-gap:.4rem; }
+		.profile-identity { gap:.5rem; }
+		.profile-socials { gap:.4rem; }
+		.profile-social { width:32px; height:32px; }
+		.profile-social :global(svg) { width:16px; height:16px; }
 	}
-	@media (min-width: 640px) {
-		.profile-socials { gap: 12px; }
-		.profile-social { width: 44px; height: 44px; }
-		.profile-social svg { width: 24px; height: 24px; }
-		.future-social span { font-size: .7rem; }
+	@media (min-width:480px) {
+		.profile-heading h1 { font-size:clamp(2.25rem, 5vw, 3.5rem); }
+		.profile-future-socials { border-left:1px solid var(--line); padding-left:.65rem; }
 	}
-	@media (min-width: 640px) { .career-title { font-size: 1.25rem; } }
-	@media (min-width: 640px) { .career-timeline-progress { left: 7px; } }
-	@media (min-width: 640px) { .career-skill-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } .career-skill-group { padding: 1rem; } }
-	@media (min-width: 1280px) { .career-skill-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+	@media (min-width:640px) {
+		.profile-identity-card { grid-template-columns:auto minmax(0, 420px); justify-content:center; }
+		.profile-identity { gap:1rem; }
+		.career-title { font-size:1.25rem; }
+		.career-skill-groups { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+		.career-skill-group { padding:1rem; }
+	}
+	@media (min-width:1280px) { .career-skill-groups { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+	@media (max-width:374px) { .profile-identity-card { gap:.75rem; } }
+	@media (prefers-reduced-motion:reduce) { .profile-social { transition:none; } }
+
 </style>
 
 <script>
