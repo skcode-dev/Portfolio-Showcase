@@ -2,11 +2,11 @@
 import { env } from "cloudflare:workers";
 import Base from "../layouts/Base.astro";
 import PageIntro from "../components/PageIntro.astro";
-import { getDailyNews, NEWS_CATEGORIES, resolveGeminiConfig, type DailyNewsItem } from "../lib/daily-news";
+import { curateAndStoreDailyNews, getDailyNews, NEWS_CATEGORIES, resolveGeminiConfig, type DailyNewsItem } from "../lib/daily-news";
 
 const PAGE_SIZE = 15;
-const workerEnv = env as { DB?: D1Database; GEMINI_API_KEY?: string };
-const { apiKey } = resolveGeminiConfig(workerEnv);
+const workerEnv = env as { DB?: D1Database; GEMINI_API_KEY?: string; GEMINI_MODEL?: string };
+const { apiKey, model } = resolveGeminiConfig(workerEnv);
 
 const rawCategory = (Astro.url.searchParams.get("category") || "").trim();
 const activeCategory = NEWS_CATEGORIES.includes(rawCategory as any) ? rawCategory : "";
@@ -20,12 +20,25 @@ let dbError = "";
 
 if (workerEnv.DB) {
 	try {
-		const result = await getDailyNews(workerEnv.DB, {
+		let result = await getDailyNews(workerEnv.DB, {
 			limit: PAGE_SIZE,
 			offset: (requestedPage - 1) * PAGE_SIZE,
 			category: activeCategory || undefined,
 			query: searchQuery || undefined,
 		});
+		if (result.allTotal === 0 && !activeCategory && !searchQuery && apiKey) {
+			try {
+				const seeded = await curateAndStoreDailyNews(workerEnv.DB, apiKey, { model });
+				if (seeded.inserted > 0) {
+					result = await getDailyNews(workerEnv.DB, {
+						limit: PAGE_SIZE,
+						offset: 0,
+					});
+				}
+			} catch (seedError) {
+				console.error("[daily-news] Initial auto-curation failed:", seedError);
+			}
+		}
 		items = result.items;
 		total = result.total;
 	} catch (error) {
