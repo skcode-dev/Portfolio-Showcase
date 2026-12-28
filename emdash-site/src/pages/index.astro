@@ -1,4 +1,5 @@
 ---
+import { env } from "cloudflare:workers";
 import { PortableText } from "emdash/ui";
 import { FaGithub } from "react-icons/fa";
 import { FaInstagram, FaLinkedin, FaThreads, FaXTwitter } from "react-icons/fa6";
@@ -6,13 +7,19 @@ import Base from "../layouts/Base.astro";
 import ProfileAvatar from "../components/ProfileAvatar.astro";
 import CareerSkillIcon from "../components/CareerSkillIcon";
 import { pageContent, profileContent, interfaceCopy } from "../lib/cms";
+import { getDailyNews, type DailyNewsItem } from "../lib/daily-news";
 import seededCareerSkills from "../data/careerSkills.json";
 
-const [page, profile, copy] = await Promise.all([
+const workerEnv = env as { DB?: D1Database };
+const [page, profile, copy, latestNewsResult] = await Promise.all([
 	pageContent("home"),
 	profileContent(),
 	interfaceCopy(),
+	workerEnv.DB
+		? getDailyNews(workerEnv.DB, { limit: 1, offset: 0 }).catch(() => ({ items: [] as DailyNewsItem[], total: 0 }))
+		: Promise.resolve({ items: [] as DailyNewsItem[], total: 0 }),
 ]);
+const latestNews = latestNewsResult.items[0] ?? null;
 const milestones = profile?.career_milestones ?? [];
 const automotive = profile?.automotive_experience ?? [];
 const profileTechCategories = Array.isArray(profile?.tech_categories) ? profile.tech_categories : [];
@@ -53,6 +60,19 @@ const bioIcons = bioSegments.length > 0 && bioSegments.every((segment) => /[\p{E
 					</div>
 				</div>
 			</section>
+
+			<a href="/news" class="section-shell daily-news-banner" aria-label="Open Daily Tech News">
+				<span class="daily-news-tag">
+					<span aria-hidden="true">📰</span>
+					<span>Today&apos;s Tech</span>
+				</span>
+				<span class="daily-news-headline">
+					{latestNews ? latestNews.title_ja : "Daily 3 tech picks summarized in Japanese by AI"}
+				</span>
+				<span class="daily-news-arrow" aria-hidden="true">
+					{latestNews ? latestNews.published_date : "AI"} →
+				</span>
+			</a>
 
 			<section id="career-journey" class="section-shell space-y-4 p-3 sm:p-6">
 				<div class="flex items-center gap-2"><span class="text-[var(--accent)]" aria-hidden="true">▤</span><h2 class="text-xl font-semibold text-[var(--ink)] sm:text-2xl">{copy.careerJourney || "Career Journey"}</h2></div>
@@ -130,6 +150,17 @@ const bioIcons = bioSegments.length > 0 && bioSegments.every((segment) => /[\p{E
 	.profile-social :global(svg) { width:18px; height:18px; }
 	.profile-social:disabled { border-style:dashed; background:transparent; color:var(--muted); opacity:.65; cursor:not-allowed; }
 	.profile-social span { font-size:.65rem; font-weight:700; }
+	.daily-news-banner { display:flex; align-items:center; gap:.65rem; padding:.7rem .9rem; text-decoration:none; color:var(--ink); transition:border-color .18s, transform .18s; }
+	.daily-news-banner:hover { border-color:var(--accent); transform:translateY(-1px); }
+	.daily-news-tag { display:inline-flex; align-items:center; gap:.35rem; flex:none; border:1px solid var(--line); border-radius:9999px; background:var(--sand-1); padding:.2rem .55rem; color:var(--accent); font-size:.7rem; font-weight:700; letter-spacing:.04em; white-space:nowrap; }
+	.daily-news-headline { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.85rem; font-weight:600; color:var(--ink); }
+	.daily-news-arrow { flex:none; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.72rem; font-weight:600; color:var(--muted); white-space:nowrap; }
+	.daily-news-banner:hover .daily-news-arrow { color:var(--accent); }
+	@media (max-width:479px) {
+		.daily-news-banner { flex-wrap:wrap; row-gap:.35rem; padding:.65rem .8rem; }
+		.daily-news-headline { order:3; flex-basis:100%; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; font-size:.82rem; line-height:1.45; }
+		.daily-news-arrow { margin-left:auto; }
+	}
 	@media (max-width:479px) {
 		.profile-identity-card { grid-template-areas:"avatar heading" "avatar bubble" "about about" "socials socials"; column-gap:.85rem; row-gap:.5rem; }
 		.profile-bio-icons, .profile-social-grid { margin-inline:auto; }

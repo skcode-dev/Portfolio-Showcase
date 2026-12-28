@@ -25,8 +25,8 @@
 	],
 	// Sandboxed plugins require Worker Loader, available on Workers paid plans. Uncomment to enable:
 	// "worker_loaders": [{ "binding": "LOADER" }],
-	// General maintenance cron trigger
+	// General maintenance cron trigger + daily 07:00 JST (22:00 UTC) tech news curation
 	"triggers": {
-		"crons": ["* * * * *"],
+		"crons": ["* * * * *", "0 22 * * *"],
 	},
 }

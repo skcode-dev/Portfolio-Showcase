@@ -1,0 +1,689 @@
+---
+import { env } from "cloudflare:workers";
+import Base from "../layouts/Base.astro";
+import PageIntro from "../components/PageIntro.astro";
+import { getDailyNews, NEWS_CATEGORIES, resolveGeminiConfig, type DailyNewsItem } from "../lib/daily-news";
+
+const PAGE_SIZE = 15;
+const workerEnv = env as { DB?: D1Database; GEMINI_API_KEY?: string };
+const { apiKey } = resolveGeminiConfig(workerEnv);
+
+const rawCategory = (Astro.url.searchParams.get("category") || "").trim();
+const activeCategory = NEWS_CATEGORIES.includes(rawCategory as any) ? rawCategory : "";
+const searchQuery = (Astro.url.searchParams.get("q") || "").trim().slice(0, 80);
+const rawPage = Number(Astro.url.searchParams.get("page") || "1");
+const requestedPage = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+
+let items: DailyNewsItem[] = [];
+let total = 0;
+let dbError = "";
+
+if (workerEnv.DB) {
+	try {
+		const result = await getDailyNews(workerEnv.DB, {
+			limit: PAGE_SIZE,
+			offset: (requestedPage - 1) * PAGE_SIZE,
+			category: activeCategory || undefined,
+			query: searchQuery || undefined,
+		});
+		items = result.items;
+		total = result.total;
+	} catch (error) {
+		dbError = error instanceof Error ? error.message : "Failed to load news archive.";
+	}
+}
+
+const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+const currentPage = Math.min(requestedPage, totalPages);
+const isFiltered = Boolean(activeCategory || searchQuery);
+
+const buildNewsUrl = (params: { category?: string; q?: string; page?: number }) => {
+	const sp = new URLSearchParams();
+	const cat = params.category !== undefined ? params.category : activeCategory;
+	const q = params.q !== undefined ? params.q : searchQuery;
+	const page = params.page ?? 1;
+	if (cat) sp.set("category", cat);
+	if (q) sp.set("q", q);
+	if (page > 1) sp.set("page", String(page));
+	const qs = sp.toString();
+	return qs ? `/news?${qs}` : "/news";
+};
+
+const groupedByDate = items.reduce<Array<{ date: string; entries: DailyNewsItem[] }>>((groups, item) => {
+	const existing = groups.find((g) => g.date === item.published_date);
+	if (existing) existing.entries.push(item);
+	else groups.push({ date: item.published_date, entries: [item] });
+	return groups;
+}, []);
+
+const isDev = import.meta.env.DEV;
+const hasGeminiKey = Boolean(apiKey);
+const categoryColor: Record<string, string> = {
+	AI: "#7c3aed",
+	Web: "#2563eb",
+	Infra: "#ea580c",
+	Tech: "#0d9488",
+};
+---
+
+<Base
+	title="Daily Tech News"
+	description="Daily 3-pick global tech news curated & summarized in Japanese with Gemini API on Cloudflare Workers."
+>
+	<main class="min-h-screen px-3 pb-16 pt-20 sm:px-6 sm:pt-28 lg:px-8">
+		<div class="container mx-auto w-full min-w-0 max-w-3xl space-y-5 sm:space-y-7">
+			<PageIntro
+				section="Daily Tech News"
+				title="Tech 3 Picks"
+				description="Global tech headlines with Japanese context by Gemini API."
+			/>
+
+			{isDev && (
+				<div class="flex flex-wrap items-center justify-end gap-2">
+					<span class="text-xs text-[var(--muted)]" data-news-refresh-status aria-live="polite"></span>
+					<button type="button" class="news-dev-btn" data-news-refresh>
+						今日の3選を取得 (Dev)
+					</button>
+				</div>
+			)}
+
+			<section class="section-shell news-controls" aria-label="Search and filter news">
+				<form method="get" action="/news" class="news-search-form">
+					{activeCategory && <input type="hidden" name="category" value={activeCategory} />}
+					<input
+						type="search"
+						name="q"
+						value={searchQuery}
+						maxlength="80"
+						placeholder="タイトル・キーワードで検索..."
+						class="news-search-input"
+						aria-label="Search news by title or keyword"
+					/>
+					<button type="submit" class="news-search-submit">検索</button>
+					{isFiltered && (
+						<a href="/news" class="news-clear-link">クリア</a>
+					)}
+				</form>
+				<div class="news-category-tabs" role="navigation" aria-label="Filter by category">
+					<a
+						href={buildNewsUrl({ category: "", page: 1 })}
+						class:list={["news-cat-tab", { "is-active": !activeCategory }]}
+						aria-current={!activeCategory ? "page" : undefined}
+					>
+						All
+					</a>
+					{NEWS_CATEGORIES.map((cat) => (
+						<a
+							href={buildNewsUrl({ category: cat, page: 1 })}
+							class:list={["news-cat-tab", { "is-active": activeCategory === cat }]}
+							aria-current={activeCategory === cat ? "page" : undefined}
+						>
+							{cat}
+						</a>
+					))}
+				</div>
+				{isFiltered && (
+					<p class="text-xs text-[var(--muted)]">
+						{total}件ヒット
+						{activeCategory && <span> · {activeCategory}</span>}
+						{searchQuery && <span> · &ldquo;{searchQuery}&rdquo;</span>}
+					</p>
+				)}
+			</section>
+
+			{dbError && (
+				<section class="section-shell p-4 text-sm text-red-600 dark:text-red-400">
+					{dbError}
+				</section>
+			)}
+
+			{groupedByDate.length > 0 ? (
+				<div class="space-y-7">
+					{groupedByDate.map((group) => (
+						<section class="space-y-3" aria-label={`Tech news for ${group.date}`}>
+							<div class="flex items-center gap-2.5">
+								<time class="font-mono text-xs font-bold tracking-wider text-[var(--accent)] sm:text-sm" datetime={group.date}>
+									{group.date}
+								</time>
+								<span class="h-px flex-1 bg-[var(--line)]" aria-hidden="true"></span>
+							</div>
+
+							<div class="space-y-3">
+								{group.entries.map((item) => (
+									<article class="project-card news-card" data-news-card={item.id}>
+										<div class="news-card-meta">
+											<span
+												class="news-category"
+												style={`--cat-color: ${categoryColor[item.category] || "#4258ff"}`}
+											>
+												{item.category}
+											</span>
+											<span class="news-domain">{item.domain}</span>
+											<a
+												href={`https://news.ycombinator.com/item?id=${item.hn_id}`}
+												target="_blank"
+												rel="noopener noreferrer"
+												class="news-hn-link"
+												title="View discussion on Hacker News"
+											>
+												HN {item.hn_score}
+											</a>
+										</div>
+
+										<h2 class="news-title-ja">
+											<a href={item.url} target="_blank" rel="noopener noreferrer">
+												{item.title_ja}
+												<span class="news-ext-arrow" aria-hidden="true">↗</span>
+											</a>
+										</h2>
+
+										<p class="news-title-en">
+											<a href={item.url} target="_blank" rel="noopener noreferrer">
+												{item.title_en}
+											</a>
+										</p>
+
+										<p class="news-summary">{item.summary_ja}</p>
+
+										<details class="news-ai-panel" data-ai-panel={item.id}>
+											<summary class="news-ai-trigger">
+												<svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+												<span>AIに詳しく聞く</span>
+											</summary>
+											<div class="news-ai-body">
+												<div class="news-preset-row">
+													<button type="button" class="news-preset-btn" data-ai-mode="background">
+														技術背景
+													</button>
+													<button type="button" class="news-preset-btn" data-ai-mode="beginner">
+														わかりやすく
+													</button>
+												</div>
+												<form class="news-ask-form" data-ai-form>
+													<input
+														type="text"
+														name="question"
+														maxlength="140"
+														placeholder="この記事について質問..."
+														class="news-ask-input"
+														aria-label="Ask AI about this topic"
+													/>
+													<button type="submit" class="news-ask-submit">送信</button>
+												</form>
+												<div class="news-ai-output" data-ai-output hidden aria-live="polite"></div>
+											</div>
+										</details>
+									</article>
+								))}
+							</div>
+						</section>
+					))}
+
+					{totalPages > 1 && (
+						<nav class="news-pagination" aria-label="News pagination">
+							{currentPage > 1 ? (
+								<a href={buildNewsUrl({ page: currentPage - 1 })} class="news-page-btn">← 前へ</a>
+							) : (
+								<span class="news-page-btn is-disabled" aria-disabled="true">← 前へ</span>
+							)}
+							<span class="news-page-status">Page {currentPage} / {totalPages}</span>
+							{currentPage < totalPages ? (
+								<a href={buildNewsUrl({ page: currentPage + 1 })} class="news-page-btn">次へ →</a>
+							) : (
+								<span class="news-page-btn is-disabled" aria-disabled="true">次へ →</span>
+							)}
+						</nav>
+					)}
+				</div>
+			) : isFiltered ? (
+				<section class="section-shell space-y-3 p-5 text-center">
+					<p class="text-sm font-semibold text-[var(--ink)] sm:text-base">条件に一致する記事が見つかりませんでした</p>
+					<a href="/news" class="news-page-btn inline-flex">フィルタをリセット</a>
+				</section>
+			) : (
+				<section class="section-shell space-y-2.5 p-5 text-center">
+					<p class="text-sm font-semibold text-[var(--ink)] sm:text-base">まだデイリーニュースが保存されていません</p>
+					<p class="mx-auto max-w-md text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
+						毎朝 07:00 JST に Hacker News の注目トピック3選を Gemini API で日本語要約して自動保存します。
+					</p>
+					{isDev && !hasGeminiKey && (
+						<p class="text-xs text-[var(--accent)]">
+							ローカルで試すには <code>emdash-site/.env</code> に <code>GEMINI_API_KEY</code> を設定してください。
+						</p>
+					)}
+				</section>
+			)}
+
+			<footer class="news-footnote">
+				AI-generated Japanese context from Hacker News headlines.
+			</footer>
+		</div>
+	</main>
+</Base>
+
+<style>
+	.news-dev-btn {
+		min-height: 2rem;
+		border: 1px solid var(--accent);
+		border-radius: 0.5rem;
+		background: color-mix(in srgb, var(--accent) 10%, var(--paper));
+		padding: 0.3rem 0.65rem;
+		color: var(--ink);
+		font-size: 0.75rem;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.news-dev-btn:disabled {
+		opacity: 0.55;
+		cursor: wait;
+	}
+	.news-controls {
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+		padding: 0.75rem 0.85rem;
+	}
+	.news-search-form {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+	}
+	.news-search-input {
+		flex: 1;
+		min-width: 0;
+		min-height: 2.5rem;
+		border: 1px solid var(--line);
+		border-radius: 0.55rem;
+		background: var(--paper);
+		padding: 0.4rem 0.7rem;
+		color: var(--ink);
+		font-size: 1rem;
+	}
+	@media (min-width: 640px) {
+		.news-search-input {
+			font-size: 0.85rem;
+		}
+	}
+	.news-search-submit {
+		min-height: 2.5rem;
+		flex: none;
+		border: 1px solid var(--line);
+		border-radius: 0.55rem;
+		background: var(--sand-2);
+		padding: 0.4rem 0.85rem;
+		color: var(--ink);
+		font-size: 0.8rem;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.news-search-submit:hover {
+		border-color: var(--accent);
+		color: var(--accent);
+	}
+	.news-clear-link {
+		flex: none;
+		color: var(--muted);
+		font-size: 0.78rem;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+	.news-category-tabs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+	}
+	.news-cat-tab {
+		display: inline-flex;
+		min-height: 2rem;
+		align-items: center;
+		border: 1px solid var(--line);
+		border-radius: 9999px;
+		background: var(--paper);
+		padding: 0.2rem 0.7rem;
+		color: var(--muted);
+		font-size: 0.75rem;
+		font-weight: 600;
+		text-decoration: none;
+		transition: border-color 0.16s, color 0.16s;
+	}
+	.news-cat-tab:hover {
+		border-color: var(--accent);
+		color: var(--ink);
+	}
+	.news-cat-tab.is-active {
+		border-color: var(--accent);
+		background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+		color: var(--accent);
+	}
+	.news-pagination {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.75rem;
+		padding-top: 0.5rem;
+	}
+	.news-page-btn {
+		display: inline-flex;
+		min-height: 2.4rem;
+		align-items: center;
+		border: 1px solid var(--line);
+		border-radius: 9999px;
+		background: var(--paper);
+		padding: 0.35rem 0.95rem;
+		color: var(--ink);
+		font-size: 0.8rem;
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.news-page-btn:hover:not(.is-disabled) {
+		border-color: var(--accent);
+		color: var(--accent);
+	}
+	.news-page-btn.is-disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+	.news-page-status {
+		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+		font-size: 0.78rem;
+		color: var(--muted);
+	}
+	.news-card {
+		padding: 0.95rem 1rem;
+	}
+	@media (min-width: 640px) {
+		.news-card {
+			padding: 1.2rem 1.35rem;
+		}
+	}
+	.news-card-meta {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-bottom: 0.45rem;
+		font-size: 0.72rem;
+		color: var(--muted);
+	}
+	.news-category {
+		display: inline-flex;
+		align-items: center;
+		flex: none;
+		border-radius: 9999px;
+		border: 1px solid color-mix(in srgb, var(--cat-color) 35%, var(--line));
+		background: color-mix(in srgb, var(--cat-color) 10%, var(--paper));
+		padding: 0.1rem 0.5rem;
+		color: var(--cat-color);
+		font-size: 0.68rem;
+		font-weight: 700;
+	}
+	.news-domain {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.news-hn-link {
+		margin-left: auto;
+		flex: none;
+		color: var(--muted);
+		text-decoration: none;
+		font-variant-numeric: tabular-nums;
+	}
+	.news-hn-link:hover {
+		color: var(--accent);
+		text-decoration: underline;
+	}
+	.news-title-ja {
+		font-size: 1rem;
+		font-weight: 700;
+		line-height: 1.45;
+		color: var(--ink);
+	}
+	@media (min-width: 640px) {
+		.news-title-ja {
+			font-size: 1.125rem;
+		}
+	}
+	.news-title-ja a {
+		color: inherit;
+		text-decoration: none;
+	}
+	.news-title-ja a:hover {
+		color: var(--accent);
+	}
+	.news-ext-arrow {
+		margin-left: 0.25rem;
+		font-size: 0.8em;
+		font-weight: 500;
+		color: var(--muted);
+	}
+	.news-title-en {
+		margin-top: 0.2rem;
+		font-size: 0.75rem;
+		line-height: 1.4;
+		color: var(--muted);
+	}
+	.news-title-en a {
+		color: inherit;
+		text-decoration: none;
+	}
+	.news-title-en a:hover {
+		text-decoration: underline;
+	}
+	.news-summary {
+		margin-top: 0.65rem;
+		font-size: 0.875rem;
+		line-height: 1.7;
+		color: color-mix(in srgb, var(--ink) 88%, transparent);
+	}
+	.news-ai-panel {
+		margin-top: 0.75rem;
+		border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+		padding-top: 0.6rem;
+	}
+	.news-ai-trigger {
+		display: inline-flex;
+		min-height: 2.25rem;
+		align-items: center;
+		gap: 0.4rem;
+		cursor: pointer;
+		list-style: none;
+		color: var(--accent);
+		font-size: 0.8rem;
+		font-weight: 700;
+	}
+	.news-ai-trigger::-webkit-details-marker {
+		display: none;
+	}
+	.news-ai-body {
+		margin-top: 0.55rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.55rem;
+	}
+	.news-preset-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.news-preset-btn {
+		min-height: 2.25rem;
+		border: 1px solid var(--line);
+		border-radius: 9999px;
+		background: var(--paper);
+		padding: 0.3rem 0.75rem;
+		color: var(--ink);
+		font-size: 0.78rem;
+		font-weight: 600;
+		cursor: pointer;
+		transition: border-color 0.18s;
+	}
+	.news-preset-btn:hover {
+		border-color: var(--accent);
+	}
+	.news-preset-btn:disabled {
+		opacity: 0.5;
+		cursor: wait;
+	}
+	.news-ask-form {
+		display: flex;
+		gap: 0.45rem;
+	}
+	.news-ask-input {
+		flex: 1;
+		min-width: 0;
+		min-height: 2.6rem;
+		border: 1px solid var(--line);
+		border-radius: 0.55rem;
+		background: var(--paper);
+		padding: 0.45rem 0.7rem;
+		color: var(--ink);
+		font-size: 1rem;
+	}
+	@media (min-width: 640px) {
+		.news-ask-input {
+			font-size: 0.85rem;
+		}
+	}
+	.news-ask-submit {
+		min-height: 2.6rem;
+		flex: none;
+		border: 1px solid var(--accent);
+		border-radius: 0.55rem;
+		background: var(--accent);
+		padding: 0.45rem 0.95rem;
+		color: #fff;
+		font-size: 0.82rem;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.news-ask-submit:disabled {
+		opacity: 0.5;
+		cursor: wait;
+	}
+	.news-ai-output {
+		border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+		border-radius: 0.65rem;
+		background: color-mix(in srgb, var(--sand-1) 65%, var(--paper));
+		padding: 0.75rem 0.85rem;
+		color: var(--ink);
+		font-size: 0.86rem;
+		line-height: 1.75;
+		white-space: pre-wrap;
+	}
+	.news-ai-output.is-streaming::after {
+		content: "▍";
+		margin-left: 2px;
+		color: var(--accent);
+		animation: blink 0.9s steps(1) infinite;
+	}
+	.news-more-btn {
+		display: inline-flex;
+		min-height: 2.6rem;
+		align-items: center;
+		border: 1px solid var(--line);
+		border-radius: 9999px;
+		background: var(--paper);
+		padding: 0.45rem 1.2rem;
+		color: var(--ink);
+		font-size: 0.84rem;
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.news-more-btn:hover {
+		border-color: var(--accent);
+		color: var(--accent);
+	}
+	.news-footnote {
+		padding-top: 0.5rem;
+		text-align: center;
+		font-size: 0.72rem;
+		line-height: 1.6;
+		color: var(--muted);
+	}
+	@keyframes blink {
+		50% { opacity: 0; }
+	}
+</style>
+
+<script>
+	const refreshButton = document.querySelector<HTMLButtonElement>("[data-news-refresh]");
+	const refreshStatus = document.querySelector<HTMLElement>("[data-news-refresh-status]");
+
+	refreshButton?.addEventListener("click", async () => {
+		refreshButton.disabled = true;
+		if (refreshStatus) refreshStatus.textContent = "取得・AI要約中...";
+		try {
+			const res = await fetch("/api/news/refresh?force=1", { method: "POST" });
+			const data = (await res.json()) as { ok?: boolean; inserted?: number; error?: string };
+			if (!res.ok || !data.ok) {
+				if (refreshStatus) refreshStatus.textContent = data.error || `Error (${res.status})`;
+			} else {
+				if (refreshStatus) refreshStatus.textContent = `${data.inserted ?? 0}件保存しました。再読み込みします...`;
+				window.location.reload();
+			}
+		} catch {
+			if (refreshStatus) refreshStatus.textContent = "通信エラーが発生しました。";
+		} finally {
+			refreshButton.disabled = false;
+		}
+	});
+
+	for (const panel of document.querySelectorAll<HTMLElement>("[data-ai-panel]")) {
+		const itemId = Number(panel.dataset.aiPanel);
+		const output = panel.querySelector<HTMLElement>("[data-ai-output]");
+		const form = panel.querySelector<HTMLFormElement>("[data-ai-form]");
+		const input = form?.querySelector<HTMLInputElement>('input[name="question"]');
+		const submitBtn = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+		const presetButtons = Array.from(panel.querySelectorAll<HTMLButtonElement>("[data-ai-mode]"));
+
+		const setBusy = (busy: boolean) => {
+			for (const btn of presetButtons) btn.disabled = busy;
+			if (submitBtn) submitBtn.disabled = busy;
+		};
+
+		const askAi = async (payload: { mode?: string; question?: string }) => {
+			if (!output) return;
+			setBusy(true);
+			output.hidden = false;
+			output.textContent = "";
+			output.classList.add("is-streaming");
+			try {
+				const res = await fetch("/api/news/explain", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ itemId, ...payload }),
+				});
+				if (!res.ok || !res.body) {
+					const errText = await res.text().catch(() => "");
+					output.textContent = errText || "AI解説を取得できませんでした。";
+					return;
+				}
+				const reader = res.body.getReader();
+				const decoder = new TextDecoder();
+				while (true) {
+					const { done, value } = await reader.read();
+					if (done) break;
+					output.textContent += decoder.decode(value, { stream: true });
+				}
+			} catch {
+				output.textContent = "通信エラーが発生しました。時間をおいてお試しください。";
+			} finally {
+				output.classList.remove("is-streaming");
+				setBusy(false);
+			}
+		};
+
+		for (const btn of presetButtons) {
+			btn.addEventListener("click", () => askAi({ mode: btn.dataset.aiMode }));
+		}
+
+		form?.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const question = input?.value.trim() || "";
+			if (!question) return;
+			askAi({ question });
+		});
+	}
+</script>
