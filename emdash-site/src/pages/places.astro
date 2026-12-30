@@ -46,6 +46,7 @@ const onsens: OnsenItem[] = cmsOnsens.length
 			...item,
 			prefecture_code: String(item.prefecture_code).padStart(2, "0"),
 		}));
+const shortOnsenName = (name: string) => name.replace(/温泉$/, "");
 const prefNameByCode = new Map(
 	prefectures.map((p: any) => [String(p.data.code).padStart(2, "0"), String(p.data.name || "")]),
 );
@@ -176,7 +177,7 @@ const prefectureMeta = prefectures.map((prefecture) => ({
 						);
 					})}
 				</div>
-				<div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+				<div class="grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-5">
 					{onsens.map((item) => {
 						const prefLabel = prefNameByCode.get(item.prefecture_code) || item.prefecture_code;
 						const region = regionOf(item.prefecture_code);
@@ -186,12 +187,13 @@ const prefectureMeta = prefectures.map((prefecture) => ({
 								class="onsen-card"
 								data-onsen-pref={item.prefecture_code}
 								data-onsen-region={region}
+								title={`${item.name}${item.year ? ` (${item.year})` : ""}`}
 							>
 								<div class="onsen-card-top">
 									<span class="onsen-pref-tag">{prefLabel}</span>
 									{item.year && <span class="onsen-year font-mono">{item.year}</span>}
 								</div>
-								<strong class="onsen-name">{item.name}</strong>
+								<strong class="onsen-name">{shortOnsenName(item.name)}</strong>
 							</button>
 						);
 					})}
@@ -271,7 +273,7 @@ const prefectureMeta = prefectures.map((prefecture) => ({
 							...matchedOnsens.map((o) => {
 								const pill = document.createElement("span");
 								pill.className = "selection-onsen-pill";
-								pill.textContent = `♨️ ${o.name}${o.year ? ` (${o.year})` : ""}`;
+								pill.textContent = `♨️ ${o.name.replace(/温泉$/, "")}${o.year ? ` (${o.year})` : ""}`;
 								return pill;
 							}),
 						);
@@ -412,15 +414,15 @@ const prefectureMeta = prefectures.map((prefecture) => ({
 	.onsen-region-tab:hover { border-color: var(--accent); color: var(--ink); }
 	.onsen-region-tab.is-active { border-color: var(--accent); background: var(--accent-2); color: #0b1d3a; }
 	.onsen-tab-count { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .66rem; opacity: .8; }
-	.onsen-card { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; width: 100%; border: 1.5px solid var(--line); border-radius: .75rem; background: var(--paper); padding: .55rem .65rem; text-align: left; cursor: pointer; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
+	.onsen-card { display: flex; flex-direction: column; align-items: flex-start; gap: .12rem; width: 100%; min-width: 0; border: 1.5px solid var(--line); border-radius: .65rem; background: var(--paper); padding: .42rem .5rem; text-align: left; cursor: pointer; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
 	.onsen-card[hidden] { display: none; }
 	.onsen-card:hover { border-color: var(--accent); transform: translateY(-1px); }
 	.onsen-card:active { transform: scale(.98); }
 	.onsen-card.is-active { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); background: color-mix(in srgb, var(--accent-2) 14%, var(--paper)); }
-	.onsen-card-top { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .35rem; }
-	.onsen-pref-tag { font-size: .65rem; font-weight: 700; color: var(--accent); letter-spacing: .03em; white-space: nowrap; }
-	.onsen-year { font-size: .66rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
-	.onsen-name { font-size: .88rem; font-weight: 700; color: var(--ink); line-height: 1.25; }
+	.onsen-card-top { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .25rem; min-width: 0; }
+	.onsen-pref-tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .58rem; font-weight: 700; color: var(--accent); letter-spacing: .02em; }
+	.onsen-year { flex: none; font-size: .58rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+	.onsen-name { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; font-weight: 700; color: var(--ink); line-height: 1.25; }
 	.map-visit-track { height: .4rem; flex: 1; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--line) 45%, transparent); }
 	.map-visit-progress { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 	.scale-compact-heading { font-family: var(--font-display), system-ui, sans-serif; font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }

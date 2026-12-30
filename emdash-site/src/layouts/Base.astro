@@ -109,10 +109,10 @@ const pageCtx = createPublicPageContext({
 		<div class="scroll-progress-indicator fixed left-0 top-0 z-[61] h-[2px] w-full origin-left" aria-hidden="true"></div>
 		<header class="fixed top-0 z-50 w-full border-[var(--line)] transition-all duration-300 nav-surface">
 			<nav class="mx-auto max-w-7xl px-2 sm:px-6 lg:px-8" aria-label={copy.menuLabel || "Main navigation"}>
-				<div class="flex items-center justify-between gap-1 py-2 sm:gap-2 sm:py-3">
-				<a href="/" data-astro-prefetch="viewport" aria-label={copy.homeLabel || "Home"} title={copy.homeLabel || "Home"} aria-current={Astro.url.pathname === "/" ? "page" : undefined} class:list={["home-nav-link flex h-10 w-10 shrink-0 items-center justify-center gap-1 rounded-full min-[440px]:w-auto min-[440px]:px-2.5 sm:h-11 sm:gap-2 sm:px-3", { "is-active": Astro.url.pathname === "/" }]}>
-					{siteLogo ? <img src={siteLogo.url} alt={siteLogo.alt || siteTitle} width="28" height="28" decoding="async" class="h-6 w-6 rounded-full border border-white/50 object-cover sm:h-7 sm:w-7" /> : <img src="/images/icon.png" alt="" width="28" height="28" decoding="async" class="h-6 w-6 rounded-full border border-white/50 object-cover sm:h-7 sm:w-7" />}
-					<span class="hidden font-[var(--font-display)] text-[11px] font-bold uppercase leading-none tracking-[0.12em] min-[440px]:inline sm:text-xs">{copy.homeLabel || "Home"}</span>
+				<div class="flex items-center justify-between gap-1.5 py-2 sm:gap-2 sm:py-3">
+				<a href="/" data-astro-prefetch="viewport" aria-label={copy.homeLabel || "Home"} title={copy.homeLabel || "Home"} aria-current={Astro.url.pathname === "/" ? "page" : undefined} class:list={["home-nav-link flex h-9 shrink-0 items-center gap-1 rounded-full px-2 sm:h-11 sm:gap-2 sm:px-3", { "is-active": Astro.url.pathname === "/" }]}>
+					{siteLogo ? <img src={siteLogo.url} alt={siteLogo.alt || siteTitle} width="28" height="28" decoding="async" class="h-[18px] w-[18px] rounded-full border border-white/50 object-cover min-[375px]:h-5 min-[375px]:w-5 sm:h-7 sm:w-7" /> : <img src="/images/icon.png" alt="" width="28" height="28" decoding="async" class="h-[18px] w-[18px] rounded-full border border-white/50 object-cover min-[375px]:h-5 min-[375px]:w-5 sm:h-7 sm:w-7" />}
+					<span class="font-[var(--font-display)] text-[10px] font-bold uppercase leading-none tracking-[0.12em] min-[375px]:text-[11px] sm:text-xs">{copy.homeLabel || "Home"}</span>
 				</a>
 				<div class="flex items-center gap-1 sm:gap-4 md:gap-6">
 					{
@@ -120,7 +120,7 @@ const pageCtx = createPublicPageContext({
 							<a
 								href="/news"
 								data-astro-prefetch="viewport"
-								class:list={["nav-circle h-9 w-9 text-base min-[375px]:h-10 min-[375px]:w-10 sm:h-11 sm:w-11 sm:text-xl", { "is-active": Astro.url.pathname === "/news" }]}
+								class:list={["nav-circle h-[34px] w-[34px] text-sm min-[390px]:h-9 min-[390px]:w-9 min-[390px]:text-base sm:h-11 sm:w-11 sm:text-xl", { "is-active": Astro.url.pathname === "/news" }]}
 								title="Daily Tech News"
 								aria-label="Daily Tech News"
 								aria-current={Astro.url.pathname === "/news" ? "page" : undefined}
@@ -139,7 +139,7 @@ const pageCtx = createPublicPageContext({
 									data-astro-prefetch={isInternal ? "viewport" : undefined}
 									target={item.target}
 									rel={item.target === "_blank" ? "noopener noreferrer" : undefined}
-									class:list={["nav-circle h-9 w-9 text-base min-[375px]:h-10 min-[375px]:w-10 sm:h-11 sm:w-11 sm:text-xl", { "is-active": isActive }]}
+									class:list={["nav-circle h-[34px] w-[34px] text-sm min-[390px]:h-9 min-[390px]:w-9 min-[390px]:text-base sm:h-11 sm:w-11 sm:text-xl", { "is-active": isActive }]}
 									title={item.label}
 									aria-label={item.label}
 									aria-current={isActive ? "page" : undefined}
@@ -149,7 +149,7 @@ const pageCtx = createPublicPageContext({
 							);
 						})
 					}
-					<button id="theme-toggle" type="button" class="nav-circle theme-toggle-button h-9 w-9 shrink-0 min-[375px]:h-10 min-[375px]:w-10 sm:h-11 sm:w-11" aria-label={copy.themeToggle || "Switch theme"} title={copy.themeToggle || "Switch theme"}>
+					<button id="theme-toggle" type="button" class="nav-circle theme-toggle-button h-[34px] w-[34px] shrink-0 min-[390px]:h-9 min-[390px]:w-9 sm:h-11 sm:w-11" aria-label={copy.themeToggle || "Switch theme"} title={copy.themeToggle || "Switch theme"}>
 						<svg data-theme-icon="light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
 						<svg class="hidden" data-theme-icon="dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.7 15.1A8.6 8.6 0 0 1 8.9 3.3 8.7 8.7 0 1 0 20.7 15.1Z"/></svg>
 					</button>
