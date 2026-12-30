@@ -66,9 +66,9 @@ const projectJsonLd = {
 	<main class="min-h-screen px-4 pb-16 pt-20 sm:px-6 sm:pt-28 lg:px-8">
 		<div class="container max-w-5xl space-y-6">
 			<a href="/portfolio" class="link-ghost inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--paper)] px-4 py-2 text-sm font-semibold">← {copy.backToProjects || "Back to Projects"}</a>
-			<article class="section-shell p-4 sm:p-8">
-				{project.data.image && <div class="relative mb-6 aspect-video overflow-hidden rounded-xl border-2 border-[var(--line)] shadow-lg"><Image image={project.data.image} alt={project.data.image.alt || project.data.title} width={960} quality={80} priority={true} class="h-full w-full object-cover" /></div>}
-				<h1 class="text-3xl font-semibold text-[var(--ink)] sm:text-5xl">{project.data.title}</h1>
+			<article class="section-shell p-4 sm:p-8" data-holo-card data-holo-tilt="1.5">
+				{project.data.image && <div class="relative mb-6 aspect-video overflow-hidden rounded-xl border-2 border-[var(--line)] shadow-lg" style={`view-transition-name: project-media-${project.data.legacy_id}`}><Image image={project.data.image} alt={project.data.image.alt || project.data.title} width={960} quality={80} priority={true} class="h-full w-full object-cover" /></div>}
+				<h1 class="text-3xl font-semibold text-[var(--ink)] sm:text-5xl" style={`view-transition-name: project-title-${project.data.legacy_id}`}>{project.data.title}</h1>
 				{createdAt && <p class="project-meta mt-3 text-sm text-[var(--muted)]">{copy.created || "Created"}: {createdAt.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}</p>}
 				{technologies.length > 0 && (
 					<section class="my-6">

@@ -72,7 +72,7 @@ const enrichedResults = results.map((result) => {
 									</button>
 								)}
 							</div>
-							<p class="font-mono text-5xl font-bold tracking-tight text-[var(--ink)] sm:text-6xl" aria-label={`${result.data.distance}: ${result.data.time}`}>{result.data.time}</p>
+							<p class="font-mono text-5xl font-bold tracking-tight text-[var(--ink)] sm:text-6xl" aria-label={`${result.data.distance}: ${result.data.time}`} data-odometer={String(result.data.time || "")}>{result.data.time}</p>
 							{(result.paceLabel || result.speedKmh) && (
 								<div class="pb-metrics">
 									{result.paceLabel && (

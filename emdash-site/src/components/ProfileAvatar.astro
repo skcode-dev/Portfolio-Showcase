@@ -54,11 +54,10 @@ const { name } = Astro.props;
 
 		const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 		const messages = [
-			"Hey there!", "Hello, human!", "Glad you're here!", "Let's build!",
-			"Coffee time!", "You found me!", "Nice to meet you!", "Ready to code?",
-			"Keep creating!", "Looking good!", "Hello, world!", "One more idea!",
-			"Happy coding!", "Thanks for visiting!", "Hey, teammate!", "Stay curious!",
-			"Time to explore!", "High five!", "You rock!", "Welcome in!",
+			"Hey there!", "42/47 Japan! 🇯🇵", "Full 3:28:53 🏃", "Ask my AI below ✨",
+			"Let's build!", "NX 350h driver 🚗", "Coffee time!", "Ready to code?",
+			"Keep creating!", "Hello, world!", "One more idea!", "Happy coding!",
+			"Thanks for visiting!", "Stay curious!", "Time to explore!", "High five!",
 		];
 		let lastMessage = -1;
 		let turn = 1;
@@ -89,6 +88,22 @@ const { name } = Astro.props;
 			live.textContent = "";
 			updateIdle();
 		};
+		const spawnBurst = () => {
+			const shell = widget.querySelector<HTMLElement>(".profile-avatar-shell");
+			if (!shell || motion.matches) return;
+			const colors = ["var(--accent)", "var(--accent-2)", "#58d3a2", "#ffffff"];
+			for (let i = 0; i < 8; i++) {
+				const spark = document.createElement("span");
+				const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.35;
+				const dist = 54 + Math.random() * 24;
+				spark.className = "avatar-burst-particle";
+				spark.style.setProperty("--bx", `${Math.cos(angle) * dist}px`);
+				spark.style.setProperty("--by", `${Math.sin(angle) * dist}px`);
+				spark.style.setProperty("--bc", colors[i % colors.length]);
+				shell.appendChild(spark);
+				window.setTimeout(() => spark.remove(), 620);
+			}
+		};
 		const react = () => {
 			window.clearTimeout(resetTimer);
 			window.clearTimeout(trackingTimer);
@@ -97,6 +112,7 @@ const { name } = Astro.props;
 			text.textContent = message;
 			live.textContent = message;
 			widget.classList.add("is-reacting");
+			spawnBurst();
 			if (!motion.matches) {
 				viewer.removeAttribute("auto-rotate");
 				if (!userControlled) setOrbit(turn * (14 + Math.random() * 10), 69);
@@ -202,6 +218,11 @@ const { name } = Astro.props;
 	.avatar-trigger { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 	.avatar-widget:has(.avatar-trigger:focus-visible) .avatar-figure { outline:2px solid var(--accent); outline-offset:4px; }
 	.reaction-live { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+	:global(.avatar-burst-particle) { position:absolute; left:50%; top:50%; z-index:30; width:7px; height:7px; border-radius:50%; background:var(--bc, var(--accent-2)); box-shadow:0 0 6px var(--bc, var(--accent-2)); pointer-events:none; animation:avatar-burst 600ms cubic-bezier(.16, 1, .3, 1) forwards; }
+	@keyframes avatar-burst {
+		0% { transform:translate(-50%, -50%) scale(.4); opacity:1; }
+		100% { transform:translate(calc(-50% + var(--bx)), calc(-50% + var(--by))) scale(0); opacity:0; }
+	}
 	@media (min-width:375px) { .profile-avatar-shell { width:120px; } }
 	@media (min-width:640px) { .profile-avatar-shell { width:152px; } .avatar-bubble { font-size:.8rem; } }
 	@media (min-width:768px) { .profile-avatar-shell { width:176px; } }

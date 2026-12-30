@@ -64,14 +64,14 @@ const projectSummary = (description: string) => {
 			</section>
 
 			<section class="grid grid-cols-1 gap-6 md:gap-7 md:grid-cols-2 lg:grid-cols-3" aria-label="Projects">
-				{projectsByDate.length ? projectsByDate.map((project, index) => <article class="project-card portfolio-project" data-project-technologies={JSON.stringify(project.data.technologies || [])}>
+				{projectsByDate.length ? projectsByDate.map((project, index) => <article class="project-card portfolio-project" data-holo-card data-holo-tilt="2.5" data-project-technologies={JSON.stringify(project.data.technologies || [])}>
 					<a href={`/project/${project.data.legacy_id}`} class="portfolio-project-link">
 						<div class="project-meta portfolio-project-meta"><span class="portfolio-date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3v3m8-3v3M4 9h16M5 5h14v15H5z" /></svg>{dateLabel(project.data.project_date)}</span></div>
-						<div class="portfolio-image">
+						<div class="portfolio-image" style={`view-transition-name: project-media-${project.data.legacy_id}`}>
 							{project.data.image ? <Image image={project.data.image} alt={project.data.image.alt || project.data.title} width={640} quality={80} priority={index < 2} class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" /> : <img src="/images/default-project.png" alt={project.data.title} loading="lazy" />}
 						</div>
 						<div class="portfolio-project-copy">
-							<h2 class="portfolio-project-title">{project.data.title}</h2>
+							<h2 class="portfolio-project-title" style={`view-transition-name: project-title-${project.data.legacy_id}`}>{project.data.title}</h2>
 							<p class="portfolio-project-description">{projectSummary(project.data.description || "")}</p>
 						</div>
 						<div class="portfolio-project-tech">{(project.data.technologies || []).map((tech: string) => <span class="portfolio-project-tech-chip"><TechIcon tech={tech} className="h-3.5 w-3.5" />{tech}</span>)}</div>

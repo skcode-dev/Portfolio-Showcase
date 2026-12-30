@@ -46,10 +46,10 @@
 }
 
 .nav-circle.theme-toggle-button {
-	border-color: #d84c2a;
+	border-color: var(--accent);
 	background: #fff3cf;
-	color: #d84c2a;
-	box-shadow: 0 0 0 3px rgba(216, 76, 42, 0.15), 0 4px 14px rgba(132, 78, 30, 0.16);
+	color: var(--accent);
+	box-shadow: 0 2px 10px rgba(215, 38, 61, 0.16);
 }
 
 .nav-circle.theme-toggle-button svg {
@@ -58,10 +58,10 @@
 }
 
 .nav-circle.theme-toggle-button.is-dark {
-	border-color: #58d3a2;
-	background: #101827;
-	color: #b7f3dc;
-	box-shadow: 0 0 0 3px rgba(88, 211, 162, 0.2), 0 4px 14px rgba(0, 0, 0, 0.3);
+	border-color: color-mix(in srgb, var(--accent-2) 75%, transparent);
+	background: #141e33;
+	color: var(--accent-2);
+	box-shadow: 0 2px 12px rgba(255, 218, 71, 0.16);
 }
 
 
@@ -78,9 +78,14 @@ header.nav-surface {
   pointer-events: none;
 }
 
+::view-transition-group(*) {
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 ::view-transition-group(site-navigation) {
   animation: none;
-  z-index: 10;
+  z-index: 50;
 }
 
 ::view-transition-old(site-navigation) {
@@ -100,6 +105,25 @@ header.nav-surface {
 ::view-transition-new(root) {
   animation: content-in 190ms cubic-bezier(.2, .7, .2, 1) both;
   mix-blend-mode: normal;
+}
+
+/* Circular ripple wipe when toggling light/dark theme */
+html.is-theme-transitioning header.nav-surface {
+  view-transition-name: none;
+}
+
+html.is-theme-transitioning::view-transition-old(root),
+html.is-theme-transitioning::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.is-theme-transitioning::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.is-theme-transitioning::view-transition-new(root) {
+  z-index: 999;
 }
 
 @keyframes content-out {

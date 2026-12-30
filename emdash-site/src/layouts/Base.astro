@@ -3,6 +3,7 @@ import { getMenuWithCacheHint, getSiteSettingsWithCacheHint } from "emdash";
 import { EmDashBodyEnd, EmDashBodyStart, EmDashHead } from "emdash/ui";
 import { createPublicPageContext } from "emdash/page";
 import { getEmDashCollection } from "emdash";
+import AskAiSheet from "../components/AskAiSheet.astro";
 import "../styles/tokens.css";
 import "../styles/theme.css";
 import "../styles/generated.css";
@@ -148,7 +149,7 @@ const pageCtx = createPublicPageContext({
 							);
 						})
 					}
-					<button id="theme-toggle" type="button" class="nav-circle theme-toggle-button h-9 w-9 shrink-0 rounded-lg min-[375px]:h-10 min-[375px]:w-10 sm:h-11 sm:w-11" aria-label={copy.themeToggle || "Switch theme"} title={copy.themeToggle || "Switch theme"}>
+					<button id="theme-toggle" type="button" class="nav-circle theme-toggle-button h-9 w-9 shrink-0 min-[375px]:h-10 min-[375px]:w-10 sm:h-11 sm:w-11" aria-label={copy.themeToggle || "Switch theme"} title={copy.themeToggle || "Switch theme"}>
 						<svg data-theme-icon="light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
 						<svg class="hidden" data-theme-icon="dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.7 15.1A8.6 8.6 0 0 1 8.9 3.3 8.7 8.7 0 1 0 20.7 15.1Z"/></svg>
 					</button>
@@ -184,6 +185,7 @@ const pageCtx = createPublicPageContext({
 				</div>
 			</div>
 		</footer>
+		<AskAiSheet />
 		<EmDashBodyEnd page={pageCtx} />
 
 		<script>
@@ -224,7 +226,47 @@ const pageCtx = createPublicPageContext({
 
 			const storedTheme = getStoredTheme();
 			updateThemeToggle(storedTheme);
-			themeToggle?.addEventListener("click", () => setTheme(root.classList.contains("dark") ? "light" : "dark"));
+			themeToggle?.addEventListener("click", (event: MouseEvent) => {
+				const nextTheme = root.classList.contains("dark") ? "light" : "dark";
+				const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+				const startVT = (document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> } }).startViewTransition;
+
+				if (!startVT || prefersReduced) {
+					setTheme(nextTheme);
+					return;
+				}
+
+				const rect = themeToggle.getBoundingClientRect();
+				const x = rect.width ? rect.left + rect.width / 2 : event.clientX || window.innerWidth - 28;
+				const y = rect.height ? rect.top + rect.height / 2 : event.clientY || 28;
+				const maxRadius = Math.hypot(
+					Math.max(x, window.innerWidth - x),
+					Math.max(y, window.innerHeight - y),
+				);
+
+				root.classList.add("is-theme-transitioning");
+				const transition = startVT.call(document, () => setTheme(nextTheme));
+				transition.ready
+					.then(() => {
+						root.animate(
+							{
+								clipPath: [
+									`circle(0px at ${x}px ${y}px)`,
+									`circle(${Math.ceil(maxRadius)}px at ${x}px ${y}px)`,
+								],
+							},
+							{
+								duration: 480,
+								easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+								pseudoElement: "::view-transition-new(root)",
+							},
+						);
+					})
+					.catch(() => {});
+				transition.finished.finally(() => {
+					root.classList.remove("is-theme-transitioning");
+				});
+			});
 
 			if (scrollProgressBar) {
 				let targetProgress = 0;
@@ -256,6 +298,206 @@ const pageCtx = createPublicPageContext({
 				window.addEventListener("resize", updateScrollProgress);
 				new ResizeObserver(updateScrollProgress).observe(document.body);
 				updateScrollProgress();
+			}
+
+			// Scroll reveal + count-up micro-interactions
+			const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+			const revealEls = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+			const countEls = Array.from(document.querySelectorAll<HTMLElement>("[data-count-to]"));
+
+			const animateCount = (el: HTMLElement) => {
+				if (el.dataset.counted === "1") return;
+				el.dataset.counted = "1";
+				const target = Number(el.dataset.countTo || 0);
+				if (reduceMotion || !Number.isFinite(target) || target <= 0) {
+					el.textContent = String(target);
+					return;
+				}
+				const duration = 680;
+				const start = performance.now();
+				const tick = (now: number) => {
+					const t = Math.min(1, (now - start) / duration);
+					const eased = 1 - Math.pow(1 - t, 3);
+					el.textContent = String(Math.round(target * eased));
+					if (t < 1) requestAnimationFrame(tick);
+					else el.textContent = String(target);
+				};
+				requestAnimationFrame(tick);
+			};
+
+			if (reduceMotion || !("IntersectionObserver" in window)) {
+				for (const el of revealEls) el.classList.add("is-revealed");
+				for (const el of countEls) animateCount(el);
+			} else {
+				const revealObserver = new IntersectionObserver(
+					(entries) => {
+						for (const entry of entries) {
+							if (!entry.isIntersecting) continue;
+							entry.target.classList.add("is-revealed");
+							revealObserver.unobserve(entry.target);
+						}
+					},
+					{ threshold: 0.08, rootMargin: "0px 0px -24px 0px" },
+				);
+				for (const el of revealEls) revealObserver.observe(el);
+
+				const countObserver = new IntersectionObserver(
+					(entries) => {
+						for (const entry of entries) {
+							if (!entry.isIntersecting) continue;
+							animateCount(entry.target as HTMLElement);
+							countObserver.unobserve(entry.target);
+						}
+					},
+					{ threshold: 0.2 },
+				);
+				for (const el of countEls) countObserver.observe(el);
+			}
+
+			// Mechanical odometer digit reels ([data-odometer])
+			const odoEls = Array.from(document.querySelectorAll<HTMLElement>("[data-odometer]"));
+			const buildOdometer = (el: HTMLElement) => {
+				if (el.dataset.odoBuilt === "1") return;
+				el.dataset.odoBuilt = "1";
+				const raw = (el.dataset.odometer || el.textContent || "").trim();
+				if (!raw) return;
+				if (reduceMotion) {
+					el.textContent = raw;
+					return;
+				}
+				const wrap = document.createElement("span");
+				wrap.className = "odo-wrap";
+				wrap.setAttribute("aria-hidden", "true");
+				let digitIndex = 0;
+				for (const ch of raw) {
+					if (ch >= "0" && ch <= "9") {
+						const digit = Number(ch);
+						const col = document.createElement("span");
+						col.className = "odo-digit";
+						const track = document.createElement("span");
+						track.className = "odo-track";
+						track.dataset.targetDigit = String(digit);
+						track.style.setProperty("--odo-delay", `${digitIndex * 55}ms`);
+						for (let d = 0; d <= 9; d++) {
+							const cell = document.createElement("span");
+							cell.textContent = String(d);
+							track.appendChild(cell);
+						}
+						col.appendChild(track);
+						wrap.appendChild(col);
+						digitIndex++;
+					} else {
+						const sep = document.createElement("span");
+						sep.className = "odo-static";
+						sep.textContent = ch;
+						wrap.appendChild(sep);
+					}
+				}
+				const sr = document.createElement("span");
+				sr.className = "odo-sr";
+				sr.textContent = raw;
+				el.replaceChildren(sr, wrap);
+			};
+
+			const spinOdometer = (el: HTMLElement) => {
+				if (el.dataset.odoSpun === "1") return;
+				el.dataset.odoSpun = "1";
+				requestAnimationFrame(() => {
+					for (const track of el.querySelectorAll<HTMLElement>(".odo-track")) {
+						const digit = Number(track.dataset.targetDigit || 0);
+						track.style.transform = `translateY(${-digit * 10}%)`;
+					}
+				});
+			};
+
+			for (const el of odoEls) buildOdometer(el);
+			if (reduceMotion || !("IntersectionObserver" in window)) {
+				for (const el of odoEls) spinOdometer(el);
+			} else if (odoEls.length) {
+				const odoObserver = new IntersectionObserver(
+					(entries) => {
+						for (const entry of entries) {
+							if (!entry.isIntersecting) continue;
+							spinOdometer(entry.target as HTMLElement);
+							odoObserver.unobserve(entry.target);
+						}
+					},
+					{ threshold: 0.25 },
+				);
+				for (const el of odoEls) odoObserver.observe(el);
+			}
+
+			// Holographic card glare & subtle 3D tilt ([data-holo-card])
+			if (!reduceMotion) {
+				for (const card of document.querySelectorAll<HTMLElement>("[data-holo-card]")) {
+					let glare = card.querySelector<HTMLElement>(":scope > .holo-glare");
+					if (!glare) {
+						glare = document.createElement("span");
+						glare.className = "holo-glare";
+						glare.setAttribute("aria-hidden", "true");
+						card.appendChild(glare);
+					}
+					if (card.hasAttribute("data-holo-intro")) {
+						glare.classList.add("is-intro-sweep");
+						glare.addEventListener("animationend", () => glare?.classList.remove("is-intro-sweep"), { once: true });
+					}
+					const maxTilt = Number(card.dataset.holoTilt || 3.2);
+					let raf = 0;
+					const applyPoint = (clientX: number, clientY: number) => {
+						if (raf) cancelAnimationFrame(raf);
+						raf = requestAnimationFrame(() => {
+							raf = 0;
+							const rect = card.getBoundingClientRect();
+							if (!rect.width || !rect.height) return;
+							const px = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+							const py = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+							card.classList.add("is-holo-active");
+							card.style.setProperty("--holo-x", `${(px * 100).toFixed(1)}%`);
+							card.style.setProperty("--holo-y", `${(py * 100).toFixed(1)}%`);
+							card.style.setProperty("--holo-shift", `${(20 + px * 60).toFixed(1)}%`);
+							card.style.setProperty("--holo-rx", `${((0.5 - py) * maxTilt * 2).toFixed(2)}deg`);
+							card.style.setProperty("--holo-ry", `${((px - 0.5) * maxTilt * 2).toFixed(2)}deg`);
+							card.style.setProperty("--holo-opacity", "1");
+						});
+					};
+					const resetCard = () => {
+						if (raf) cancelAnimationFrame(raf);
+						raf = 0;
+						card.classList.remove("is-holo-active");
+						card.style.setProperty("--holo-rx", "0deg");
+						card.style.setProperty("--holo-ry", "0deg");
+						card.style.setProperty("--holo-opacity", "0");
+					};
+					card.addEventListener("pointermove", (e) => applyPoint(e.clientX, e.clientY), { passive: true });
+					card.addEventListener("pointerdown", (e) => applyPoint(e.clientX, e.clientY), { passive: true });
+					card.addEventListener("pointerleave", resetCard, { passive: true });
+					card.addEventListener("pointerup", (e) => {
+						if (e.pointerType !== "mouse") window.setTimeout(resetCard, 260);
+					}, { passive: true });
+					card.addEventListener("pointercancel", resetCard, { passive: true });
+				}
+
+				// Subtle device orientation holo shimmer on hero card when tilting phone
+				const heroHolo = document.querySelector<HTMLElement>("[data-holo-gyro]");
+				if (heroHolo && "DeviceOrientationEvent" in window) {
+					window.addEventListener(
+						"deviceorientation",
+						(e) => {
+							if (e.gamma === null || e.beta === null || heroHolo.classList.contains("is-holo-active")) return;
+							const gx = Math.max(-25, Math.min(25, e.gamma)) / 25; // -1..1
+							const gy = Math.max(-25, Math.min(25, e.beta - 45)) / 25; // centered around ~45deg phone hold angle
+							const px = (gx + 1) * 50;
+							const py = (gy + 1) * 50;
+							heroHolo.style.setProperty("--holo-x", `${px.toFixed(1)}%`);
+							heroHolo.style.setProperty("--holo-y", `${py.toFixed(1)}%`);
+							heroHolo.style.setProperty("--holo-shift", `${(20 + (px / 100) * 60).toFixed(1)}%`);
+							heroHolo.style.setProperty("--holo-rx", `${(-gy * 2.2).toFixed(2)}deg`);
+							heroHolo.style.setProperty("--holo-ry", `${(gx * 2.6).toFixed(2)}deg`);
+							heroHolo.style.setProperty("--holo-opacity", "0.72");
+						},
+						{ passive: true },
+					);
+				}
 			}
 		</script>
 

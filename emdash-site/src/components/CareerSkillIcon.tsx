@@ -21,6 +21,16 @@ const icons: Record<string, React.ElementType> = {
 	turborepo: SiTurborepo, typescript: SiTypescript, vault: SiVault, vite: SiVite, vitest: SiVitest,
 };
 
+function isNearBlackHex(hex: string): boolean {
+	const m = hex.trim().match(/^#([\da-f]{3}|[\da-f]{6})$/i);
+	if (!m) return false;
+	const full = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1];
+	const r = parseInt(full.slice(0, 2), 16) / 255;
+	const g = parseInt(full.slice(2, 4), 16) / 255;
+	const b = parseInt(full.slice(4, 6), 16) / 255;
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.18;
+}
+
 export default function CareerSkillIcon({
 	name,
 	icon,
@@ -36,5 +46,6 @@ export default function CareerSkillIcon({
 	if (!Icon) {
 		return <span aria-hidden="true" className="career-skill-mark" style={{ backgroundColor: color }}>{mark || name.slice(0, 1)}</span>;
 	}
-	return <Icon aria-hidden="true" className="career-skill-icon" style={{ color }} />;
+	const resolvedColor = isNearBlackHex(color) ? "currentColor" : color;
+	return <Icon aria-hidden="true" className="career-skill-icon" style={{ color: resolvedColor }} />;
 }
