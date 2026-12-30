@@ -17,9 +17,13 @@ export default defineConfig({
 			triggers.scheduled({
 				schedule: "* * * * *",
 			}),
+			triggers.scheduled({
+				schedule: "0 22 * * *",
+			}),
 		],
 		env: {
 			EMDASH_ENCRYPTION_KEY: bindings.secret(),
+			GEMINI_API_KEY: bindings.secret(),
 			DB: bindings.d1({
 				name: "skcode-portfolio",
 				id: "57db5dcc-3ea7-460e-8d2b-b73bedcd69ae",
