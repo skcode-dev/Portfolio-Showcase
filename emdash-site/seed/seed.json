@@ -2174,6 +2174,18 @@
         "slug": "onsen-23",
         "status": "published",
         "data": {
+          "name": "赤沢温泉",
+          "prefecture_code": "22",
+          "inn": "",
+          "year": "2026",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-24",
+        "slug": "onsen-24",
+        "status": "published",
+        "data": {
           "name": "西浦温泉",
           "prefecture_code": "23",
           "inn": "末広",
@@ -2182,8 +2194,8 @@
         }
       },
       {
-        "id": "onsen-24",
-        "slug": "onsen-24",
+        "id": "onsen-25",
+        "slug": "onsen-25",
         "status": "published",
         "data": {
           "name": "猿投温泉",
@@ -2194,8 +2206,8 @@
         }
       },
       {
-        "id": "onsen-25",
-        "slug": "onsen-25",
+        "id": "onsen-26",
+        "slug": "onsen-26",
         "status": "published",
         "data": {
           "name": "鳥羽温泉",
@@ -2206,8 +2218,8 @@
         }
       },
       {
-        "id": "onsen-26",
-        "slug": "onsen-26",
+        "id": "onsen-27",
+        "slug": "onsen-27",
         "status": "published",
         "data": {
           "name": "有馬温泉",
@@ -2218,8 +2230,8 @@
         }
       },
       {
-        "id": "onsen-27",
-        "slug": "onsen-27",
+        "id": "onsen-28",
+        "slug": "onsen-28",
         "status": "published",
         "data": {
           "name": "湯村温泉",
@@ -2230,8 +2242,8 @@
         }
       },
       {
-        "id": "onsen-28",
-        "slug": "onsen-28",
+        "id": "onsen-29",
+        "slug": "onsen-29",
         "status": "published",
         "data": {
           "name": "城崎温泉",
@@ -2242,8 +2254,8 @@
         }
       },
       {
-        "id": "onsen-29",
-        "slug": "onsen-29",
+        "id": "onsen-30",
+        "slug": "onsen-30",
         "status": "published",
         "data": {
           "name": "玉造温泉",
@@ -2254,8 +2266,8 @@
         }
       },
       {
-        "id": "onsen-30",
-        "slug": "onsen-30",
+        "id": "onsen-31",
+        "slug": "onsen-31",
         "status": "published",
         "data": {
           "name": "道後温泉",
@@ -2266,8 +2278,8 @@
         }
       },
       {
-        "id": "onsen-31",
-        "slug": "onsen-31",
+        "id": "onsen-32",
+        "slug": "onsen-32",
         "status": "published",
         "data": {
           "name": "黒川温泉",
@@ -2278,8 +2290,8 @@
         }
       },
       {
-        "id": "onsen-32",
-        "slug": "onsen-32",
+        "id": "onsen-33",
+        "slug": "onsen-33",
         "status": "published",
         "data": {
           "name": "別府温泉",
@@ -2290,8 +2302,8 @@
         }
       },
       {
-        "id": "onsen-33",
-        "slug": "onsen-33",
+        "id": "onsen-34",
+        "slug": "onsen-34",
         "status": "published",
         "data": {
           "name": "由布院温泉",

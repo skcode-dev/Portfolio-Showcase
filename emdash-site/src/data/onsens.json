@@ -21,6 +21,7 @@
   { "prefecture_code": "21", "name": "白鳥温泉", "inn": "美人の湯しろとり かみほの湯", "year": "2023" },
   { "prefecture_code": "22", "name": "土肥温泉", "inn": "牧水荘 土肥館", "year": "2015" },
   { "prefecture_code": "22", "name": "熱海温泉", "inn": "リラックスリゾートホテル", "year": "2019" },
+  { "prefecture_code": "22", "name": "赤沢温泉", "inn": "", "year": "2026" },
   { "prefecture_code": "23", "name": "西浦温泉", "inn": "末広", "year": "2024" },
   { "prefecture_code": "23", "name": "猿投温泉", "inn": "猿投温泉", "year": "2024" },
   { "prefecture_code": "24", "name": "鳥羽温泉", "inn": "湯快リゾート", "year": "2016" },
