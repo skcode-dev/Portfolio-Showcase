@@ -93,12 +93,12 @@ header.nav-surface {
 }
 
 ::view-transition-old(root) {
-  animation: content-out 220ms ease-out both;
+  animation: content-out 110ms ease-out both;
   mix-blend-mode: normal;
 }
 
 ::view-transition-new(root) {
-  animation: content-in 350ms cubic-bezier(.2, .7, .2, 1) both;
+  animation: content-in 190ms cubic-bezier(.2, .7, .2, 1) both;
   mix-blend-mode: normal;
 }
 

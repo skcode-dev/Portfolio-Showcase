@@ -201,11 +201,13 @@ const categoryColor: Record<string, string> = {
 											</a>
 										</h2>
 
-										<p class="news-title-en">
-											<a href={item.url} target="_blank" rel="noopener noreferrer">
-												{item.title_en}
-											</a>
-										</p>
+										{item.title_en.trim().toLowerCase() !== item.title_ja.trim().toLowerCase() && (
+											<p class="news-title-en">
+												<a href={item.url} target="_blank" rel="noopener noreferrer">
+													{item.title_en}
+												</a>
+											</p>
+										)}
 
 										<p class="news-summary">{item.summary_ja}</p>
 
@@ -359,14 +361,14 @@ const categoryColor: Record<string, string> = {
 	}
 	.news-cat-tab {
 		display: inline-flex;
-		min-height: 2rem;
+		min-height: 2.5rem;
 		align-items: center;
 		border: 1px solid var(--line);
 		border-radius: 9999px;
 		background: var(--paper);
-		padding: 0.2rem 0.7rem;
+		padding: 0.35rem 0.9rem;
 		color: var(--muted);
-		font-size: 0.75rem;
+		font-size: 0.8rem;
 		font-weight: 600;
 		text-decoration: none;
 		transition: border-color 0.16s, color 0.16s;
@@ -508,13 +510,13 @@ const categoryColor: Record<string, string> = {
 	}
 	.news-ai-trigger {
 		display: inline-flex;
-		min-height: 2.25rem;
+		min-height: 2.75rem;
 		align-items: center;
 		gap: 0.4rem;
 		cursor: pointer;
 		list-style: none;
 		color: var(--accent);
-		font-size: 0.8rem;
+		font-size: 0.84rem;
 		font-weight: 700;
 	}
 	.news-ai-trigger::-webkit-details-marker {
@@ -529,16 +531,16 @@ const categoryColor: Record<string, string> = {
 	.news-preset-row {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
+		gap: 0.45rem;
 	}
 	.news-preset-btn {
-		min-height: 2.25rem;
+		min-height: 2.5rem;
 		border: 1px solid var(--line);
 		border-radius: 9999px;
 		background: var(--paper);
-		padding: 0.3rem 0.75rem;
+		padding: 0.4rem 0.9rem;
 		color: var(--ink);
-		font-size: 0.78rem;
+		font-size: 0.8rem;
 		font-weight: 600;
 		cursor: pointer;
 		transition: border-color 0.18s;

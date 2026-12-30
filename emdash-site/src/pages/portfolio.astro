@@ -64,11 +64,11 @@ const projectSummary = (description: string) => {
 			</section>
 
 			<section class="grid grid-cols-1 gap-6 md:gap-7 md:grid-cols-2 lg:grid-cols-3" aria-label="Projects">
-				{projectsByDate.length ? projectsByDate.map((project) => <article class="project-card portfolio-project" data-project-technologies={JSON.stringify(project.data.technologies || [])}>
+				{projectsByDate.length ? projectsByDate.map((project, index) => <article class="project-card portfolio-project" data-project-technologies={JSON.stringify(project.data.technologies || [])}>
 					<a href={`/project/${project.data.legacy_id}`} class="portfolio-project-link">
 						<div class="project-meta portfolio-project-meta"><span class="portfolio-date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3v3m8-3v3M4 9h16M5 5h14v15H5z" /></svg>{dateLabel(project.data.project_date)}</span></div>
 						<div class="portfolio-image">
-							{project.data.image ? <Image image={project.data.image} alt={project.data.image.alt || project.data.title} class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" /> : <img src="/images/default-project.png" alt={project.data.title} loading="lazy" />}
+							{project.data.image ? <Image image={project.data.image} alt={project.data.image.alt || project.data.title} width={640} quality={80} priority={index < 2} class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" /> : <img src="/images/default-project.png" alt={project.data.title} loading="lazy" />}
 						</div>
 						<div class="portfolio-project-copy">
 							<h2 class="portfolio-project-title">{project.data.title}</h2>
@@ -89,22 +89,23 @@ const projectSummary = (description: string) => {
 	.filter-category-viewport { overflow-x: auto; scrollbar-width: none; scroll-behavior:smooth; }
 	.filter-category-viewport::-webkit-scrollbar { display: none; }
 	.portfolio-category-rail { display:inline-flex; white-space:nowrap; gap:.3rem; margin-bottom:.55rem; padding:0; border:0; background:none; }
-	.portfolio-filter .portfolio-category { gap:.3rem; padding:.28rem .55rem; border:1px solid var(--line); border-radius:.5rem; box-shadow:none; font-size:.75rem; line-height:1.2; transform:none; }
+	.portfolio-filter .portfolio-category { min-height:2.5rem; gap:.35rem; padding:.4rem .75rem; border:1px solid var(--line); border-radius:.6rem; box-shadow:none; font-size:.8rem; line-height:1.2; transform:none; }
 	.portfolio-filter .portfolio-category.is-active { border-color:var(--accent); }
 	.filter-scroll { display:none; }
-	.category-icon { width:.75rem; height:.75rem; flex:none; }
-	.portfolio-tech-grid { display:flex; flex-wrap:wrap; gap:.35rem; }
+	.category-icon { width:.85rem; height:.85rem; flex:none; }
+	.portfolio-tech-grid { display:flex; flex-wrap:wrap; gap:.4rem; }
 	.portfolio-tech-group { display: contents; }
 	.portfolio-tech-group[hidden] { display: none; }
-	.portfolio-filter .portfolio-tech { display:inline-flex; align-items:center; gap:.3rem; padding:.28rem .5rem; border:1px solid var(--line); border-radius:.5rem; box-shadow:none; transform:none; font-size:.75rem; line-height:1.2; text-align:left; }
+	.portfolio-filter .portfolio-tech { display:inline-flex; min-height:2.5rem; align-items:center; gap:.35rem; padding:.4rem .7rem; border:1px solid var(--line); border-radius:.6rem; box-shadow:none; transform:none; font-size:.8rem; line-height:1.2; text-align:left; }
 	.portfolio-filter .portfolio-tech.is-active { transform:none; border-color:var(--accent); }
-	.portfolio-filter .portfolio-tech :global(svg), .portfolio-filter .portfolio-tech .tech-mark { width:.8rem; height:.8rem; flex:none; }
+	.portfolio-filter .portfolio-tech :global(svg), .portfolio-filter .portfolio-tech .tech-mark { width:.9rem; height:.9rem; flex:none; }
 	.tech-mark { display: inline-grid; place-items: center; width: 1rem; height: 1rem; border-radius: 50%; background: color-mix(in srgb, var(--accent) 16%, var(--paper)); color: var(--accent); font-size: .65rem; font-weight: 800; flex: 0 0 auto; }
-	.portfolio-selected { display:flex; justify-content:space-between; align-items:center; gap:.5rem; margin-top:.55rem; padding:.4rem .5rem; border:1px solid var(--line); border-radius:.5rem; background:color-mix(in srgb,var(--sand-2) 55%,transparent); }
+	.portfolio-selected { display:flex; justify-content:space-between; align-items:center; gap:.5rem; margin-top:.65rem; padding:.45rem .55rem; border:1px solid var(--line); border-radius:.6rem; background:color-mix(in srgb,var(--sand-2) 55%,transparent); }
 	.portfolio-selected[hidden] { display:none; }
-	.portfolio-selected-list { display:flex; flex-wrap:wrap; gap:.5rem; }
-	.portfolio-selected-tag { padding:.3rem .6rem; border-radius:.5rem; border:1px solid var(--line); background:color-mix(in srgb,var(--accent) 12%,transparent); font-size:.8rem; }
-	.portfolio-clear { font-size:.875rem; font-weight:700; white-space:nowrap; }
+	.portfolio-selected-list { display:flex; flex-wrap:wrap; gap:.4rem; }
+	.portfolio-selected-tag { display:inline-flex; min-height:2.25rem; align-items:center; gap:.35rem; padding:.25rem .65rem; border-radius:.5rem; border:1px solid var(--line); background:color-mix(in srgb,var(--accent) 12%,var(--paper)); color:var(--ink); font-size:.8rem; font-weight:600; cursor:pointer; }
+	.portfolio-selected-tag:hover { border-color:var(--accent); }
+	.portfolio-clear { min-height:2.5rem; padding:0 .5rem; font-size:.85rem; font-weight:700; white-space:nowrap; cursor:pointer; }
 	.portfolio-project { display:flex; flex-direction:column; }
 	.portfolio-project[hidden] { display:none; }
 	.portfolio-project-link { display:flex; flex:1; flex-direction:column; color:inherit; text-decoration:none; }
@@ -122,12 +123,12 @@ const projectSummary = (description: string) => {
 	.portfolio-empty { grid-column:1/-1; padding:3rem 1rem; text-align:center; color:var(--muted); font-size:1.125rem; }
 	.portfolio-empty[hidden] { display:none; }
 	@media (max-width: 640px) {
-		.portfolio-filter { padding:.55rem .65rem; }
-		.filter-category-viewport { padding-inline:1rem; }
-		.portfolio-category-rail { gap:.25rem; margin-bottom:.45rem; }
-		.portfolio-filter .portfolio-category, .portfolio-filter .portfolio-tech { padding:.25rem .45rem; font-size:.72rem; }
-		.portfolio-tech-grid { gap:.3rem; }
-		.filter-scroll { position:absolute; top:0; bottom:.45rem; z-index:2; display:grid; width:1rem; height:auto; place-items:center; padding:0; border:0; border-radius:0; background:var(--paper); box-shadow:none; color:var(--accent); font-size:1rem; font-weight:500; line-height:1; opacity:0; pointer-events:none; transition:opacity .16s ease; }
+		.portfolio-filter { padding:.7rem .75rem; }
+		.filter-category-viewport { padding-inline:1.75rem; }
+		.portfolio-category-rail { gap:.35rem; margin-bottom:.55rem; }
+		.portfolio-filter .portfolio-category, .portfolio-filter .portfolio-tech { min-height:2.5rem; padding:.4rem .65rem; font-size:.78rem; }
+		.portfolio-tech-grid { gap:.35rem; }
+		.filter-scroll { position:absolute; top:0; bottom:.55rem; z-index:2; display:grid; width:2rem; height:auto; place-items:center; padding:0; border:0; border-radius:0; background:var(--paper); box-shadow:none; color:var(--accent); font-size:1.2rem; font-weight:700; line-height:1; opacity:0; pointer-events:none; transition:opacity .16s ease; }
 		.filter-scroll.is-visible { opacity:1; pointer-events:auto; }
 		.filter-scroll:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
 		.filter-scroll-left { left:0; background:linear-gradient(90deg,var(--paper) 72%,color-mix(in srgb,var(--paper) 0%,transparent)); }
@@ -171,7 +172,13 @@ const projectSummary = (description: string) => {
 		}
 		if (selectedList && selectedPanel) {
 			selectedList.replaceChildren(...Array.from(selected, (tech) => {
-				const tag = document.createElement("span"); tag.className = "portfolio-selected-tag"; tag.textContent = tech; return tag;
+				const tag = document.createElement("button");
+				tag.type = "button";
+				tag.className = "portfolio-selected-tag";
+				tag.setAttribute("aria-label", `Remove ${tech} filter`);
+				tag.textContent = `${tech} ×`;
+				tag.addEventListener("click", () => { selected.delete(tech); render(); });
+				return tag;
 			}));
 			selectedPanel.hidden = selected.size === 0;
 		}

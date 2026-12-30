@@ -5,24 +5,155 @@ import TechIcon from "../../components/TechIcon";
 import { entries, interfaceCopy } from "../../lib/cms";
 
 const id = Astro.params.id;
-const [projects, copy] = await Promise.all([entries("projects", { limit: 100 }), interfaceCopy()]);
-const project = projects.find((item) => item.data.legacy_id === id);
+const [projects, copy] = await Promise.all([
+	entries("projects", { limit: 100, orderBy: { display_order: "asc" } }),
+	interfaceCopy(),
+]);
+const currentIndex = projects.findIndex((item) => item.data.legacy_id === id);
+const project = currentIndex >= 0 ? projects[currentIndex] : undefined;
 if (!project) return Astro.rewrite("/404");
-const technologies = Array.isArray(project.data.technologies) ? project.data.technologies : [];
+
+const technologies = Array.isArray(project.data.technologies) ? (project.data.technologies as string[]) : [];
 const createdAt = project.data.project_date ? new Date(project.data.project_date) : null;
+
+const prevProject = currentIndex > 0 ? projects[currentIndex - 1] : null;
+const nextProject = currentIndex < projects.length - 1 ? projects[currentIndex + 1] : null;
+
+const techSet = new Set(technologies.map((t) => t.toLowerCase()));
+const relatedProjects = projects
+	.filter((item) => item.data.legacy_id !== id)
+	.map((item) => {
+		const itemTechs = Array.isArray(item.data.technologies) ? (item.data.technologies as string[]) : [];
+		const shared = itemTechs.filter((t) => techSet.has(t.toLowerCase())).length;
+		return { item, shared };
+	})
+	.filter((entry) => entry.shared > 0)
+	.sort((a, b) => b.shared - a.shared)
+	.slice(0, 2)
+	.map((entry) => entry.item);
+
+const rawDescription = String(project.data.description || "");
+const paragraphs = rawDescription.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+const parsedBlocks = paragraphs.map((block) => {
+	const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+	const bulletLines = lines.filter((l) => l.startsWith("•") || l.startsWith("- "));
+	if (bulletLines.length >= 2) {
+		const heading = !lines[0].startsWith("•") && !lines[0].startsWith("- ") ? lines[0].replace(/:$/, "") : null;
+		const items = bulletLines.map((l) => l.replace(/^[•-]\s*/, ""));
+		return { type: "list" as const, heading, items };
+	}
+	return { type: "paragraph" as const, text: block };
+});
+
+const projectJsonLd = {
+	"@context": "https://schema.org",
+	"@type": "CreativeWork",
+	name: project.data.title,
+	description: paragraphs[0] || rawDescription,
+	dateCreated: createdAt ? createdAt.toISOString().slice(0, 10) : undefined,
+	keywords: technologies.join(", "),
+	url: Astro.url.href,
+};
 ---
 
-<Base title={project.data.title} description={project.data.description} type="article" content={{ collection: "projects", id: project.data.id, slug: project.id }}>
+<Base
+	title={project.data.title}
+	description={paragraphs[0] || rawDescription}
+	type="article"
+	content={{ collection: "projects", id: project.data.id, slug: project.id }}
+	jsonLd={projectJsonLd}
+>
 	<main class="min-h-screen px-4 pb-16 pt-20 sm:px-6 sm:pt-28 lg:px-8">
-		<div class="container max-w-5xl">
-			<a href="/portfolio" class="link-ghost mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--line)] px-4 py-2 text-sm font-semibold">← {copy.backToProjects || "Back to Projects"}</a>
+		<div class="container max-w-5xl space-y-6">
+			<a href="/portfolio" class="link-ghost inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--paper)] px-4 py-2 text-sm font-semibold">← {copy.backToProjects || "Back to Projects"}</a>
 			<article class="section-shell p-4 sm:p-8">
-				{project.data.image && <div class="relative mb-6 aspect-video overflow-hidden rounded-xl border-2 border-[var(--line)] shadow-lg"><Image image={project.data.image} alt={project.data.image.alt || project.data.title} class="h-full w-full object-cover" /></div>}
+				{project.data.image && <div class="relative mb-6 aspect-video overflow-hidden rounded-xl border-2 border-[var(--line)] shadow-lg"><Image image={project.data.image} alt={project.data.image.alt || project.data.title} width={960} quality={80} priority={true} class="h-full w-full object-cover" /></div>}
 				<h1 class="text-3xl font-semibold text-[var(--ink)] sm:text-5xl">{project.data.title}</h1>
 				{createdAt && <p class="project-meta mt-3 text-sm text-[var(--muted)]">{copy.created || "Created"}: {createdAt.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}</p>}
-				{technologies.length > 0 && <section class="my-7"><h2 class="mb-3 text-xl font-semibold text-[var(--ink)]">{copy.technologies || "Technologies"}</h2><div class="flex flex-wrap gap-2">{technologies.map((tech: string) => <a href={`/portfolio?tech=${encodeURIComponent(tech)}`} class="project-detail-tech tech-chip inline-flex items-center gap-2 rounded-full border border-[var(--line)] px-3 py-2 text-sm font-semibold"><TechIcon tech={tech} className="h-4 w-4" /><span>{tech}</span></a>)}</div></section>}
-				<section class="mt-7"><h2 class="mb-3 text-xl font-semibold text-[var(--ink)]">{copy.projectDetail || "Project Overview"}</h2><p class="whitespace-pre-line leading-relaxed text-[var(--muted)]">{project.data.description}</p></section>
+				{technologies.length > 0 && (
+					<section class="my-6">
+						<h2 class="mb-3 text-xl font-semibold text-[var(--ink)]">{copy.technologies || "Technologies"}</h2>
+						<div class="flex flex-wrap gap-2">
+							{technologies.map((tech) => (
+								<a href={`/portfolio?tech=${encodeURIComponent(tech)}`} class="project-detail-tech tech-chip inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[var(--line)] px-3.5 py-2 text-sm font-semibold">
+									<TechIcon tech={tech} className="h-4 w-4" />
+									<span>{tech}</span>
+								</a>
+							))}
+						</div>
+					</section>
+				)}
+				<section class="mt-6 space-y-4">
+					<h2 class="text-xl font-semibold text-[var(--ink)]">{copy.projectDetail || "Project Overview"}</h2>
+					{parsedBlocks.map((block) =>
+						block.type === "list" ? (
+							<div class="project-features-box">
+								{block.heading && <h3 class="project-features-heading">{block.heading}</h3>}
+								<ul class="project-features-list">
+									{block.items.map((item) => <li>{item}</li>)}
+								</ul>
+							</div>
+						) : (
+							<p class="leading-relaxed text-[var(--muted)]">{block.text}</p>
+						)
+					)}
+				</section>
 			</article>
+
+			{(prevProject || nextProject) && (
+				<nav class="project-pager" aria-label="Adjacent projects">
+					{prevProject ? (
+						<a href={`/project/${prevProject.data.legacy_id}`} class="project-pager-card">
+							<span class="project-pager-dir">← Previous</span>
+							<strong class="project-pager-title">{prevProject.data.title}</strong>
+						</a>
+					) : <span></span>}
+					{nextProject && (
+						<a href={`/project/${nextProject.data.legacy_id}`} class="project-pager-card project-pager-next">
+							<span class="project-pager-dir">Next →</span>
+							<strong class="project-pager-title">{nextProject.data.title}</strong>
+						</a>
+					)}
+				</nav>
+			)}
+
+			{relatedProjects.length > 0 && (
+				<section class="section-shell space-y-4 p-4 sm:p-6" aria-labelledby="related-projects-title">
+					<h2 id="related-projects-title" class="text-xl font-semibold text-[var(--ink)]">Related Projects</h2>
+					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+						{relatedProjects.map((rel) => (
+							<a href={`/project/${rel.data.legacy_id}`} class="related-project-card">
+								<strong class="text-base font-bold text-[var(--ink)]">{rel.data.title}</strong>
+								<div class="mt-2 flex flex-wrap gap-1.5">
+									{(rel.data.technologies || []).slice(0, 4).map((tech: string) => (
+										<span class="related-tech-pill">{tech}</span>
+									))}
+								</div>
+							</a>
+						))}
+					</div>
+				</section>
+			)}
 		</div>
 	</main>
 </Base>
+
+<style>
+	.project-features-box { border: 1px solid var(--line); border-radius: .9rem; background: color-mix(in srgb, var(--sand-1) 60%, var(--paper)); padding: .95rem 1.1rem; }
+	.project-features-heading { font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: .55rem; }
+	.project-features-list { list-style: disc; padding-left: 1.15rem; display: grid; gap: .4rem; font-size: .9rem; line-height: 1.6; color: var(--ink); }
+	.project-features-list li::marker { color: var(--accent); }
+	.project-pager { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+	.project-pager-card { display: flex; flex-direction: column; justify-content: center; min-height: 4.5rem; border: 2px solid var(--line); border-radius: .9rem; background: var(--paper); padding: .75rem 1rem; text-decoration: none; color: var(--ink); transition: border-color .16s ease, transform .16s ease; }
+	.project-pager-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+	.project-pager-next { text-align: right; align-items: flex-end; }
+	.project-pager-dir { font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+	.project-pager-title { font-size: .95rem; font-weight: 700; margin-top: .2rem; line-height: 1.3; }
+	.related-project-card { display: block; min-height: 4.25rem; border: 1px solid var(--line); border-radius: .85rem; background: var(--paper); padding: .85rem 1rem; text-decoration: none; transition: border-color .16s ease; }
+	.related-project-card:hover { border-color: var(--accent); }
+	.related-tech-pill { border: 1px solid var(--line); border-radius: 9999px; background: var(--sand-1); padding: .15rem .55rem; font-size: .72rem; font-weight: 600; color: var(--muted); }
+	@media (max-width: 479px) {
+		.project-pager { grid-template-columns: 1fr; }
+		.project-pager-next { text-align: left; align-items: flex-start; }
+	}
+</style>

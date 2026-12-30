@@ -16,6 +16,7 @@ interface Props {
 	robots?: string | null;
 	type?: "website" | "article";
 	content?: { collection: string; id: string; slug?: string | null };
+	jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
 const {
@@ -27,6 +28,7 @@ const {
 	robots,
 	type = "website",
 	content,
+	jsonLd,
 } = Astro.props;
 const [settingsResult, menuResult] = await Promise.all([
 	getSiteSettingsWithCacheHint(),
@@ -77,10 +79,15 @@ const pageCtx = createPublicPageContext({
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="theme-color" content="#f7f0d8" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#070b14" media="(prefers-color-scheme: dark)" />
 		<title>{fullTitle}</title>
 		<link rel="icon" type="image/png" href="/images/icon.png" />
 		<link rel="apple-touch-icon" href="/images/icon.png" />
+		<link rel="manifest" href="/manifest.json" />
+		<link rel="preload" href="/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin />
 		<EmDashHead page={pageCtx} />
+		{jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />}
 		<script is:inline>
 			// Apply an explicit theme choice immediately to prevent flash.
 			(function () {
@@ -96,43 +103,52 @@ const pageCtx = createPublicPageContext({
 	</head>
 	<body>
 		<EmDashBodyStart page={pageCtx} />
+		<a href="#main-content" class="skip-link">Skip to content</a>
 		<div class="fixed inset-x-0 top-0 z-[60] h-[2px] bg-[color-mix(in_srgb,var(--line)_30%,transparent)]" aria-hidden="true"></div>
 		<div class="scroll-progress-indicator fixed left-0 top-0 z-[61] h-[2px] w-full origin-left" aria-hidden="true"></div>
 		<header class="fixed top-0 z-50 w-full border-[var(--line)] transition-all duration-300 nav-surface">
 			<nav class="mx-auto max-w-7xl px-2 sm:px-6 lg:px-8" aria-label={copy.menuLabel || "Main navigation"}>
-				<div class="flex items-center justify-between gap-2 py-3">
-				<a href="/" aria-label={copy.homeLabel || "Home"} title={copy.homeLabel || "Home"} class:list={["home-nav-link flex h-8 shrink-0 items-center gap-1 rounded-full px-2 sm:h-11 sm:gap-2 sm:px-3", { "is-active": Astro.url.pathname === "/" }]}>
-					{siteLogo ? <img src={siteLogo.url} alt={siteLogo.alt || siteTitle} class="h-[18px] w-[18px] rounded-full border border-white/50 object-cover min-[375px]:h-5 min-[375px]:w-5 sm:h-7 sm:w-7" /> : <img src="/images/icon.png" alt="" class="h-[18px] w-[18px] rounded-full border border-white/50 object-cover min-[375px]:h-5 min-[375px]:w-5 sm:h-7 sm:w-7" />}
-					<span class="font-[var(--font-display)] text-[10px] font-bold uppercase leading-none tracking-[0.14em] min-[375px]:text-[11px] sm:text-xs">{copy.homeLabel || "Home"}</span>
+				<div class="flex items-center justify-between gap-1 py-2 sm:gap-2 sm:py-3">
+				<a href="/" data-astro-prefetch="viewport" aria-label={copy.homeLabel || "Home"} title={copy.homeLabel || "Home"} aria-current={Astro.url.pathname === "/" ? "page" : undefined} class:list={["home-nav-link flex h-10 w-10 shrink-0 items-center justify-center gap-1 rounded-full min-[440px]:w-auto min-[440px]:px-2.5 sm:h-11 sm:gap-2 sm:px-3", { "is-active": Astro.url.pathname === "/" }]}>
+					{siteLogo ? <img src={siteLogo.url} alt={siteLogo.alt || siteTitle} width="28" height="28" decoding="async" class="h-6 w-6 rounded-full border border-white/50 object-cover sm:h-7 sm:w-7" /> : <img src="/images/icon.png" alt="" width="28" height="28" decoding="async" class="h-6 w-6 rounded-full border border-white/50 object-cover sm:h-7 sm:w-7" />}
+					<span class="hidden font-[var(--font-display)] text-[11px] font-bold uppercase leading-none tracking-[0.12em] min-[440px]:inline sm:text-xs">{copy.homeLabel || "Home"}</span>
 				</a>
 				<div class="flex items-center gap-1 sm:gap-4 md:gap-6">
 					{
 						!menu?.items.some((item) => item.url === "/news") && (
 							<a
 								href="/news"
-								class:list={["nav-circle h-8 w-8 text-sm sm:h-11 sm:w-11 sm:text-xl", { "border-[var(--accent-2)]": Astro.url.pathname === "/news" }]}
+								data-astro-prefetch="viewport"
+								class:list={["nav-circle h-9 w-9 text-base min-[375px]:h-10 min-[375px]:w-10 sm:h-11 sm:w-11 sm:text-xl", { "is-active": Astro.url.pathname === "/news" }]}
 								title="Daily Tech News"
 								aria-label="Daily Tech News"
+								aria-current={Astro.url.pathname === "/news" ? "page" : undefined}
 							>
 								📰
 							</a>
 						)
 					}
 					{
-						menu?.items.map((item) => (
-							<a
-								href={item.url}
-								target={item.target}
-								rel={item.target === "_blank" ? "noopener noreferrer" : undefined}
-								class:list={["nav-circle h-8 w-8 text-sm sm:h-11 sm:w-11 sm:text-xl", { "border-[var(--accent-2)]": Astro.url.pathname === item.url || (item.url === "/portfolio" && Astro.url.pathname.startsWith("/project/")) }]}
-								title={item.label}
-								aria-label={item.label}
-							>
-								{item.url === "/portfolio" ? "💻" : item.url === "/places" ? "🇯🇵" : item.url === "/destinations" ? "🌏" : item.url === "/cars" ? "🚗" : item.url === "/running" ? "🏃" : item.url === "/news" ? "📰" : "•"}
-							</a>
-						))
+						menu?.items.map((item) => {
+							const isActive = Astro.url.pathname === item.url || (item.url === "/portfolio" && Astro.url.pathname.startsWith("/project/"));
+							const isInternal = typeof item.url === "string" && item.url.startsWith("/");
+							return (
+								<a
+									href={item.url}
+									data-astro-prefetch={isInternal ? "viewport" : undefined}
+									target={item.target}
+									rel={item.target === "_blank" ? "noopener noreferrer" : undefined}
+									class:list={["nav-circle h-9 w-9 text-base min-[375px]:h-10 min-[375px]:w-10 sm:h-11 sm:w-11 sm:text-xl", { "is-active": isActive }]}
+									title={item.label}
+									aria-label={item.label}
+									aria-current={isActive ? "page" : undefined}
+								>
+									{item.url === "/portfolio" ? "💻" : item.url === "/places" ? "🇯🇵" : item.url === "/destinations" ? "🌏" : item.url === "/cars" ? "🚗" : item.url === "/running" ? "🏃" : item.url === "/news" ? "📰" : "•"}
+								</a>
+							);
+						})
 					}
-					<button id="theme-toggle" type="button" class="nav-circle theme-toggle-button h-8 w-8 shrink-0 rounded-lg sm:h-11 sm:w-11" aria-label={copy.themeToggle || "Switch theme"} title={copy.themeToggle || "Switch theme"}>
+					<button id="theme-toggle" type="button" class="nav-circle theme-toggle-button h-9 w-9 shrink-0 rounded-lg min-[375px]:h-10 min-[375px]:w-10 sm:h-11 sm:w-11" aria-label={copy.themeToggle || "Switch theme"} title={copy.themeToggle || "Switch theme"}>
 						<svg data-theme-icon="light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
 						<svg class="hidden" data-theme-icon="dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.7 15.1A8.6 8.6 0 0 1 8.9 3.3 8.7 8.7 0 1 0 20.7 15.1Z"/></svg>
 					</button>
@@ -141,7 +157,9 @@ const pageCtx = createPublicPageContext({
 			</nav>
 		</header>
 
-		<slot />
+		<div id="main-content" tabindex="-1">
+			<slot />
+		</div>
 
 		<footer class="site-footer">
 			<div class="footer-content">
@@ -158,10 +176,11 @@ const pageCtx = createPublicPageContext({
 					<p class="footer-tagline">{copy.footerCopyright || settings?.tagline || "skCode"}</p>
 				</div>
 				<div class="footer-right">
-					<div class="theme-switcher"></div>
-					<p class="footer-powered">{copy.footerNote || ""}</p>
-					<a class="footer-admin-link" href="/_emdash/admin">CMS Editor</a>
-					<a class="footer-admin-link" href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare Dashboard</a>
+					{copy.footerNote && <p class="footer-powered">{copy.footerNote}</p>}
+					<div class="footer-admin-links">
+						<a class="footer-admin-link" href="/_emdash/admin">CMS Editor</a>
+						<a class="footer-admin-link" href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare Dashboard</a>
+					</div>
 				</div>
 			</div>
 		</footer>
@@ -241,55 +260,30 @@ const pageCtx = createPublicPageContext({
 		</script>
 
 		<style>
-			.site-header {
-				max-width: var(--wide-width);
-				margin: 0 auto;
-				padding: var(--spacing-xl) var(--spacing-lg);
-			}
-
-			.nav {
-				display: flex;
-				justify-content: space-between;
-				align-items: center;
-			}
-
-			.site-title {
-				font-family: var(--font-heading);
-				font-size: var(--font-size-lg);
-				font-weight: 600;
+			.skip-link {
+				position: fixed;
+				left: 0.75rem;
+				top: -4rem;
+				z-index: 100;
+				border: 2px solid var(--line);
+				border-radius: 9999px;
+				background: var(--paper);
+				padding: 0.5rem 1rem;
+				color: var(--ink);
+				font-size: 0.875rem;
+				font-weight: 700;
 				text-decoration: none;
-				letter-spacing: var(--tracking-tight);
+				transition: top var(--transition-fast);
 			}
 
-			.site-logo-img {
-				height: 48px;
-				width: auto;
-				display: block;
-				margin: -8px 0;
+			.skip-link:focus-visible {
+				top: 0.75rem;
+				outline: 2px solid var(--accent);
+				outline-offset: 2px;
 			}
 
-			.nav-links {
-				display: flex;
-				gap: var(--spacing-xl);
-				font-size: var(--font-size-sm);
-			}
-
-			.nav-links a {
-				text-decoration: none;
-				color: var(--color-muted);
-				transition: color var(--transition-fast);
-			}
-
-			.nav-links a:hover {
-				color: var(--color-text);
-			}
-
-			.nav-links a:empty {
-				display: none;
-			}
-
-			.nav-admin {
-				opacity: 0.5;
+			#main-content:focus {
+				outline: none;
 			}
 
 			main {
@@ -299,7 +293,7 @@ const pageCtx = createPublicPageContext({
 			.site-footer {
 				max-width: var(--wide-width);
 				margin: 0 auto;
-				padding: var(--spacing-3xl) var(--spacing-lg);
+				padding: var(--spacing-2xl) var(--spacing-lg);
 				border-top: 1px solid var(--color-border);
 			}
 
@@ -307,6 +301,7 @@ const pageCtx = createPublicPageContext({
 				display: flex;
 				justify-content: space-between;
 				align-items: flex-start;
+				gap: var(--spacing-lg);
 			}
 
 			.footer-logo {
@@ -332,35 +327,7 @@ const pageCtx = createPublicPageContext({
 				display: flex;
 				flex-direction: column;
 				align-items: flex-end;
-				gap: var(--spacing-md);
-			}
-
-			.theme-switcher {
-				display: flex;
 				gap: var(--spacing-xs);
-			}
-
-			.theme-btn {
-				background: transparent;
-				border: 1px solid var(--color-border);
-				color: var(--color-muted);
-				font-family: var(--font-body);
-				font-size: var(--font-size-sm);
-				padding: var(--spacing-xs) var(--spacing-sm);
-				border-radius: var(--radius);
-				cursor: pointer;
-				transition: all var(--transition-fast);
-			}
-
-			.theme-btn:hover {
-				color: var(--color-text);
-				border-color: var(--color-text);
-			}
-
-			.theme-btn.active {
-				background: var(--color-surface);
-				color: var(--color-text);
-				border-color: var(--color-brand);
 			}
 
 			.footer-powered {
@@ -377,10 +344,22 @@ const pageCtx = createPublicPageContext({
 				text-decoration: underline;
 			}
 
+			.footer-admin-links {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: flex-end;
+				gap: 0.25rem 0.75rem;
+			}
+
 			.footer-admin-link {
+				display: inline-flex;
+				min-height: 44px;
+				align-items: center;
+				padding: 0 0.25rem;
 				color: var(--color-muted);
-				font-size: 0.7rem;
-				opacity: 0.65;
+				font-size: 0.75rem;
+				opacity: 0.72;
 				text-decoration: none;
 				transition: opacity var(--transition-fast);
 			}
@@ -393,20 +372,9 @@ const pageCtx = createPublicPageContext({
 			}
 
 			@media (max-width: 640px) {
-				.nav {
-					flex-direction: column;
-					gap: var(--spacing-md);
-					align-items: center;
-				}
-
-				.nav-links {
-					flex-wrap: wrap;
-					justify-content: center;
-				}
-
 				.footer-content {
 					flex-direction: column;
-					gap: var(--spacing-xl);
+					gap: var(--spacing-md);
 					align-items: center;
 					text-align: center;
 				}
@@ -415,8 +383,8 @@ const pageCtx = createPublicPageContext({
 					align-items: center;
 				}
 
-				h1 {
-					font-size: var(--font-size-3xl);
+				.footer-admin-links {
+					justify-content: center;
 				}
 			}
 

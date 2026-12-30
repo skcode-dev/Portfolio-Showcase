@@ -29,10 +29,28 @@ const bioSegments = typeof Intl.Segmenter === "function"
 	? Array.from(new Intl.Segmenter("en", { granularity: "grapheme" }).segment(bio), ({ segment }) => segment).filter((segment) => segment.trim())
 	: [];
 const bioIcons = bioSegments.length > 0 && bioSegments.every((segment) => /[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Presentation}]/u.test(segment)) ? bioSegments : [];
+const socialLinks = Object.values(profile?.social ?? {}).filter((url): url is string => typeof url === "string" && url.startsWith("http"));
+const homeJsonLd = [
+	{
+		"@context": "https://schema.org",
+		"@type": "Person",
+		name: profile?.name || "skCode",
+		url: Astro.url.origin,
+		sameAs: socialLinks,
+		jobTitle: "Web Application Engineer",
+		description: page?.description || "From automotive development to web application development.",
+	},
+	{
+		"@context": "https://schema.org",
+		"@type": "WebSite",
+		name: page?.title || profile?.name || "skCode",
+		url: Astro.url.origin,
+	},
+];
 ---
 
-<Base title={page?.title || profile?.name || "skCode"} description={page?.description || profile?.bio}>
-	<div class="min-h-screen pb-16 pt-16 sm:pt-20">
+<Base title={page?.title || profile?.name || "skCode"} description={page?.description || profile?.bio} jsonLd={homeJsonLd}>
+	<main class="min-h-screen pb-16 pt-20 sm:pt-24">
 		<div class="container max-w-5xl space-y-5 px-3 sm:space-y-8 sm:px-4">
 			<section class="section-shell profile-identity-card">
 				<ProfileAvatar name={profile?.name || "skCode"} />
@@ -105,7 +123,7 @@ const bioIcons = bioSegments.length > 0 && bioSegments.every((segment) => /[\p{E
 				</div>
 			</section>
 		</div>
-	</div>
+	</main>
 </Base>
 
 <style>

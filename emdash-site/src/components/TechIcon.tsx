@@ -7,9 +7,9 @@ import {
 } from "react-icons/si";
 
 const icons: Record<string, { icon: React.ElementType; color: string }> = {
-	"next.js": { icon: SiNextdotjs, color: "#111827" }, react: { icon: FaReact, color: "#61dafb" },
+	"next.js": { icon: SiNextdotjs, color: "currentColor" }, react: { icon: FaReact, color: "#61dafb" },
 	typescript: { icon: SiTypescript, color: "#3178c6" }, tailwindcss: { icon: SiTailwindcss, color: "#06b6d4" },
-	"node.js": { icon: FaNodeJs, color: "#339933" }, express: { icon: SiExpress, color: "#374151" },
+	"node.js": { icon: FaNodeJs, color: "#339933" }, express: { icon: SiExpress, color: "currentColor" },
 	nestjs: { icon: SiNestjs, color: "#e0234e" }, django: { icon: SiDjango, color: "#092e20" },
 	spring: { icon: SiSpring, color: "#6db33f" }, laravel: { icon: SiLaravel, color: "#ff2d20" },
 	mongodb: { icon: SiMongodb, color: "#47a248" }, localstorage: { icon: FaDatabase, color: "#4479a1" },

@@ -5,27 +5,270 @@ import PageIntro from "../components/PageIntro.astro";
 import { entries, pageContent, interfaceCopy } from "../lib/cms";
 
 const [page, copy, results] = await Promise.all([
-	pageContent("running"), interfaceCopy(), entries("running_results", { limit: 100, orderBy: { date: "desc" } }),
+	pageContent("running"),
+	interfaceCopy(),
+	entries("running_results", { limit: 100, orderBy: { date: "desc" } }),
 ]);
+
+const parseDistanceKm = (label: string): number | null => {
+	const s = label.toLowerCase();
+	if (s.includes("full") || s.includes("42.195")) return 42.195;
+	if (s.includes("half") || s.includes("21.097")) return 21.0975;
+	const match = s.match(/(\d+(?:\.\d+)?)\s*k/);
+	return match ? Number(match[1]) : null;
+};
+
+const parseTimeSeconds = (time: string): number | null => {
+	const parts = time.trim().split(":").map(Number);
+	if (parts.some((n) => Number.isNaN(n))) return null;
+	if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+	if (parts.length === 2) return parts[0] * 60 + parts[1];
+	return null;
+};
+
+const formatPace = (secondsPerKm: number) => {
+	const rounded = Math.round(secondsPerKm);
+	const m = Math.floor(rounded / 60);
+	const s = rounded % 60;
+	return `${m}:${String(s).padStart(2, "0")}`;
+};
+
+const enrichedResults = results.map((result) => {
+	const km = parseDistanceKm(String(result.data.distance || ""));
+	const totalSec = parseTimeSeconds(String(result.data.time || ""));
+	const paceSec = km && totalSec ? Math.round(totalSec / km) : null;
+	const speedKmh = km && totalSec ? (km / (totalSec / 3600)).toFixed(1) : null;
+	return {
+		...result,
+		km,
+		paceSec,
+		paceLabel: paceSec ? `${formatPace(paceSec)} /km` : null,
+		speedKmh,
+	};
+});
 ---
 
 <Base title={page?.title || copy.runningResults || "Race Results"} description={page?.description}>
 	<main class="min-h-screen px-4 pb-16 pt-20 sm:px-6 sm:pt-28 lg:px-8">
-		<div class="container max-w-6xl space-y-10">
+		<div class="container max-w-6xl space-y-8 sm:space-y-10">
 			<PageIntro section={page?.section || "Running"} title={page?.title || "Race Results"} description={page?.description} body={page?.body} />
-			{page?.hero_image && <figure class="running-hero"><Image image={page.hero_image} alt={page.hero_image.alt || page.title} class="running-hero-image" /><span class="running-hero-shade" aria-hidden="true"></span></figure>}
+			{page?.hero_image && <figure class="running-hero"><Image image={page.hero_image} alt={page.hero_image.alt || page.title} width={960} quality={80} priority={true} class="running-hero-image" /><span class="running-hero-shade" aria-hidden="true"></span></figure>}
+
 			<section aria-label={copy.runningTimeLabel || copy.runningResults || "Running times"} class="grid gap-5 md:grid-cols-2">
-				{results.map((result) => <article class="section-shell relative overflow-hidden p-5 sm:p-7">
-					<div class="relative space-y-8"><p class="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">{result.data.distance}</p><p class="font-mono text-5xl font-bold tracking-tight text-[var(--ink)] sm:text-6xl" aria-label={`${result.data.distance}: ${result.data.time}`}>{result.data.time}</p><div class="space-y-3 border-t border-[var(--line)] pt-4"><p class="font-semibold text-[var(--ink)]">{result.data.event}</p><div class="text-sm text-[var(--muted)]">{result.data.date && <time datetime={new Date(result.data.date).toISOString()}>{new Date(result.data.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}</time>}</div></div></div>
-				</article>)}
+				{enrichedResults.map((result) => (
+					<article class="section-shell relative overflow-hidden p-5 sm:p-7">
+						<div class="relative space-y-6">
+							<div class="flex items-center justify-between gap-2">
+								<p class="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">{result.data.distance}</p>
+								{result.paceSec && result.km && (
+									<button
+										type="button"
+										class="pb-load-btn"
+										data-load-pb
+										data-pb-pace={result.paceSec}
+										data-pb-km={result.km}
+									>
+										Try pace ↓
+									</button>
+								)}
+							</div>
+							<p class="font-mono text-5xl font-bold tracking-tight text-[var(--ink)] sm:text-6xl" aria-label={`${result.data.distance}: ${result.data.time}`}>{result.data.time}</p>
+							{(result.paceLabel || result.speedKmh) && (
+								<div class="pb-metrics">
+									{result.paceLabel && (
+										<span class="pb-metric-chip">
+											<small>AVG PACE</small>
+											<strong class="font-mono">{result.paceLabel}</strong>
+										</span>
+									)}
+									{result.speedKmh && (
+										<span class="pb-metric-chip">
+											<small>SPEED</small>
+											<strong class="font-mono">{result.speedKmh} km/h</strong>
+										</span>
+									)}
+								</div>
+							)}
+							<div class="space-y-1.5 border-t border-[var(--line)] pt-4">
+								<p class="font-semibold text-[var(--ink)]">{result.data.event}</p>
+								<div class="text-sm text-[var(--muted)]">{result.data.date && <time datetime={new Date(result.data.date).toISOString()}>{new Date(result.data.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}</time>}</div>
+							</div>
+						</div>
+					</article>
+				))}
+			</section>
+
+			<section id="pace-calculator" class="section-shell pace-calc space-y-5 p-4 sm:p-7" data-pace-calc aria-labelledby="pace-calc-title">
+				<div class="flex flex-wrap items-baseline justify-between gap-2">
+					<div>
+						<p class="eyebrow mb-2">Interactive Tool</p>
+						<h2 id="pace-calc-title" class="text-2xl font-semibold text-[var(--ink)] sm:text-3xl">Pace &amp; Split Calculator</h2>
+					</div>
+					<span class="text-xs text-[var(--muted)]">Slide or tap to simulate race splits</span>
+				</div>
+
+				<div class="pace-distance-row" role="group" aria-label="Target race distance">
+					<button type="button" class="pace-dist-btn" data-dist-km="5" aria-pressed="false">5K</button>
+					<button type="button" class="pace-dist-btn" data-dist-km="10" aria-pressed="false">10K</button>
+					<button type="button" class="pace-dist-btn" data-dist-km="21.0975" aria-pressed="false">Half</button>
+					<button type="button" class="pace-dist-btn is-active" data-dist-km="42.195" aria-pressed="true">Full</button>
+				</div>
+
+				<div class="pace-readout-grid">
+					<div class="pace-readout-card">
+						<span class="pace-readout-label">Target Pace</span>
+						<strong class="font-mono text-3xl font-bold text-[var(--accent)] sm:text-4xl" data-calc-pace>4:57 <small class="text-base font-semibold text-[var(--muted)]">/km</small></strong>
+					</div>
+					<div class="pace-readout-card">
+						<span class="pace-readout-label" data-calc-finish-label>Full Finish Time</span>
+						<strong class="font-mono text-3xl font-bold text-[var(--ink)] sm:text-4xl" data-calc-finish>3:28:53</strong>
+					</div>
+					<div class="pace-readout-card">
+						<span class="pace-readout-label">Speed</span>
+						<strong class="font-mono text-2xl font-bold text-[var(--ink)] sm:text-3xl" data-calc-speed>12.1 <small class="text-sm font-semibold text-[var(--muted)]">km/h</small></strong>
+					</div>
+				</div>
+
+				<div class="pace-slider-wrap">
+					<button type="button" class="pace-step-btn" data-pace-delta="-5" aria-label="5 seconds faster per kilometer">-5s</button>
+					<input
+						type="range"
+						min="180"
+						max="420"
+						step="1"
+						value="297"
+						class="pace-range"
+						data-pace-range
+						aria-label="Target pace in seconds per kilometer"
+					/>
+					<button type="button" class="pace-step-btn" data-pace-delta="5" aria-label="5 seconds slower per kilometer">+5s</button>
+				</div>
+
+				<div class="pace-splits-grid" aria-label="Equivalent race finish times">
+					<div class="pace-split-item"><span>5K</span><strong class="font-mono" data-split="5">24:45</strong></div>
+					<div class="pace-split-item"><span>10K</span><strong class="font-mono" data-split="10">49:30</strong></div>
+					<div class="pace-split-item"><span>Half</span><strong class="font-mono" data-split="21.0975">1:44:26</strong></div>
+					<div class="pace-split-item"><span>Full</span><strong class="font-mono" data-split="42.195">3:28:53</strong></div>
+				</div>
 			</section>
 		</div>
 	</main>
 </Base>
 
+<script>
+	const calc = document.querySelector<HTMLElement>("[data-pace-calc]");
+	if (calc) {
+		const range = calc.querySelector<HTMLInputElement>("[data-pace-range]");
+		const distButtons = Array.from(calc.querySelectorAll<HTMLButtonElement>("[data-dist-km]"));
+		const stepButtons = Array.from(calc.querySelectorAll<HTMLButtonElement>("[data-pace-delta]"));
+		const paceEl = calc.querySelector<HTMLElement>("[data-calc-pace]");
+		const finishLabelEl = calc.querySelector<HTMLElement>("[data-calc-finish-label]");
+		const finishEl = calc.querySelector<HTMLElement>("[data-calc-finish]");
+		const speedEl = calc.querySelector<HTMLElement>("[data-calc-speed]");
+		const splitEls = Array.from(calc.querySelectorAll<HTMLElement>("[data-split]"));
+
+		const distLabels: Record<string, string> = {
+			"5": "5K Finish Time",
+			"10": "10K Finish Time",
+			"21.0975": "Half Finish Time",
+			"42.195": "Full Finish Time",
+		};
+
+		let activeKm = 42.195;
+
+		const formatDuration = (totalSeconds: number) => {
+			const rounded = Math.round(totalSeconds);
+			const h = Math.floor(rounded / 3600);
+			const m = Math.floor((rounded % 3600) / 60);
+			const s = rounded % 60;
+			if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+			return `${m}:${String(s).padStart(2, "0")}`;
+		};
+
+		const formatPace = (sec: number) => {
+			const m = Math.floor(sec / 60);
+			const s = sec % 60;
+			return `${m}:${String(s).padStart(2, "0")}`;
+		};
+
+		const render = () => {
+			const paceSec = Number(range?.value || 297);
+			if (paceEl) paceEl.innerHTML = `${formatPace(paceSec)} <small class="text-base font-semibold text-[var(--muted)]">/km</small>`;
+			if (finishLabelEl) finishLabelEl.textContent = distLabels[String(activeKm)] || "Finish Time";
+			if (finishEl) finishEl.textContent = formatDuration(paceSec * activeKm);
+			if (speedEl) speedEl.innerHTML = `${(3600 / paceSec).toFixed(1)} <small class="text-sm font-semibold text-[var(--muted)]">km/h</small>`;
+
+			for (const el of splitEls) {
+				const km = Number(el.dataset.split);
+				el.textContent = formatDuration(paceSec * km);
+			}
+			for (const btn of distButtons) {
+				const isSelected = Number(btn.dataset.distKm) === activeKm;
+				btn.classList.toggle("is-active", isSelected);
+				btn.setAttribute("aria-pressed", String(isSelected));
+			}
+		};
+
+		range?.addEventListener("input", render);
+		for (const btn of distButtons) {
+			btn.addEventListener("click", () => {
+				activeKm = Number(btn.dataset.distKm || 42.195);
+				render();
+			});
+		}
+		for (const btn of stepButtons) {
+			btn.addEventListener("click", () => {
+				if (!range) return;
+				const delta = Number(btn.dataset.paceDelta || 0);
+				const next = Math.max(Number(range.min), Math.min(Number(range.max), Number(range.value) + delta));
+				range.value = String(next);
+				render();
+			});
+		}
+		for (const pbBtn of document.querySelectorAll<HTMLButtonElement>("[data-load-pb]")) {
+			pbBtn.addEventListener("click", () => {
+				if (!range) return;
+				const pace = Number(pbBtn.dataset.pbPace || 297);
+				const km = Number(pbBtn.dataset.pbKm || 42.195);
+				range.value = String(Math.max(Number(range.min), Math.min(Number(range.max), pace)));
+				if ([5, 10, 21.0975, 42.195].includes(km)) activeKm = km;
+				render();
+				calc.scrollIntoView({ behavior: "smooth", block: "nearest" });
+			});
+		}
+		render();
+	}
+</script>
+
 <style>
 	.running-hero { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 1.25rem; background: var(--sand-2); isolation: isolate; }
 	.running-hero-image { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 48%; }
 	.running-hero-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(10,18,30,.03) 45%, rgba(10,18,30,.24)), linear-gradient(110deg, rgba(10,18,30,.12), transparent 48%); }
+	.pb-load-btn { display: inline-flex; min-height: 2.5rem; align-items: center; border: 1px solid var(--line); border-radius: 9999px; background: var(--sand-1); padding: .3rem .8rem; color: var(--accent); font-size: .75rem; font-weight: 700; cursor: pointer; transition: border-color .16s ease; }
+	.pb-load-btn:hover { border-color: var(--accent); }
+	.pb-metrics { display: flex; flex-wrap: wrap; gap: .6rem; }
+	.pb-metric-chip { display: inline-flex; flex-direction: column; gap: .1rem; border: 1px solid var(--line); border-radius: .7rem; background: color-mix(in srgb, var(--sand-1) 70%, var(--paper)); padding: .4rem .75rem; }
+	.pb-metric-chip small { font-size: .62rem; font-weight: 700; letter-spacing: .12em; color: var(--muted); }
+	.pb-metric-chip strong { font-size: .95rem; color: var(--ink); }
+	.pace-distance-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+	.pace-dist-btn { min-height: 2.75rem; border: 2px solid var(--line); border-radius: .75rem; background: var(--paper); color: var(--ink); font-weight: 700; font-size: .88rem; cursor: pointer; transition: background-color .16s ease, border-color .16s ease; }
+	.pace-dist-btn.is-active { background: var(--accent-2); color: #0b1d3a; border-color: var(--line); }
+	.pace-readout-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+	.pace-readout-card { display: flex; flex-direction: column; gap: .25rem; border: 1px solid var(--line); border-radius: .85rem; background: color-mix(in srgb, var(--sand-1) 65%, var(--paper)); padding: .75rem .9rem; }
+	.pace-readout-card:last-child { grid-column: 1 / -1; }
+	.pace-readout-label { font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+	.pace-slider-wrap { display: flex; align-items: center; gap: .6rem; }
+	.pace-step-btn { flex: none; min-width: 3rem; min-height: 2.75rem; border: 2px solid var(--line); border-radius: .75rem; background: var(--sand-2); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; font-weight: 700; cursor: pointer; }
+	.pace-step-btn:hover { border-color: var(--accent); color: var(--accent); }
+	.pace-range { flex: 1; min-width: 0; height: 2.75rem; accent-color: var(--accent); cursor: pointer; }
+	.pace-splits-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; border-top: 1px solid var(--line); padding-top: .9rem; }
+	.pace-split-item { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: .65rem; background: var(--paper); padding: .5rem .75rem; font-size: .85rem; }
+	.pace-split-item span { font-weight: 700; color: var(--muted); }
+	.pace-split-item strong { color: var(--ink); }
+	@media (min-width: 640px) {
+		.pace-readout-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+		.pace-readout-card:last-child { grid-column: auto; }
+		.pace-splits-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	}
 	@media (min-width: 768px) { .running-hero { aspect-ratio: 2.35 / 1; border-radius: 1.5rem; } }
 </style>

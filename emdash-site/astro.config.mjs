@@ -7,6 +7,9 @@ import emdash from "emdash/astro";
 export default defineConfig({
 	output: "server",
 	adapter: cloudflare(),
+	prefetch: {
+		defaultStrategy: "tap",
+	},
 	image: {
 		layout: "constrained",
 		responsiveStyles: true,

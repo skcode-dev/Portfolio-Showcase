@@ -15,8 +15,8 @@ const yearValue = (year: unknown) => {
 visits.sort((a, b) => yearValue(b.data.year) - yearValue(a.data.year));
 ---
 
-<Base title={page?.title || "Places I've Visited"} description={page?.description}>
-	<main class="destinations-page min-h-screen px-4 pb-16 pt-16 sm:px-6 sm:pt-20 lg:px-8">
+<Base title={page?.title && page.title !== "Places I've Visited" ? page.title : "World Travel Map"} description={page?.description}>
+	<main class="destinations-page min-h-screen px-4 pb-16 pt-20 sm:px-6 sm:pt-24 lg:px-8">
 		<div class="container max-w-6xl space-y-4 sm:space-y-6">
 			<PageIntro section={page?.section || "Around the World"} title={page?.title || "Places I've Visited"} description={page?.description} body={page?.body} />
 			<TravelGlobe visits={visits} />
