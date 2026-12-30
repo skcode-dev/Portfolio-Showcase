@@ -21,7 +21,6 @@ function isRateLimited(ip: string): boolean {
 
 const PRESET_QUESTIONS: Record<string, string> = {
 	summary: "skCode（Shota）のこれまでの経歴や取り組んでいることを、事実ベースで簡潔に30秒で読めるようにまとめてください。",
-	career: "自動車開発エンジニアからWebアプリケーション開発へシフトした経緯と、これまでの経験内容を事実ベースで教えてください。",
 	projects: "ポートフォリオに載っている制作物と使っている技術について、客観的にわかりやすく紹介してください。",
 	hobbies: "旅行（日本・海外）、車、ランニングなど、サイトに載っている趣味の記録を簡潔に紹介してください。",
 };

@@ -118,26 +118,30 @@ const homeJsonLd = [
 					</div>
 				</div>
 				<p class="text-sm text-[var(--muted)] sm:text-base">{copy.careerIntro || "From automotive development to web application development"}</p>
-				<div class="career-timeline relative space-y-4 pl-5 sm:space-y-5 sm:pl-8">
+				<div class="career-timeline">
 					<span class="career-timeline-rail" aria-hidden="true"></span>
 					<span class="career-timeline-progress" aria-hidden="true"></span>
 					<span class="career-timeline-spark" aria-hidden="true"></span>
-					{milestones.map((milestone: any, index: number) => (
-						<article class="project-card career-milestone-card relative p-3 sm:p-5" data-milestone-card>
-							<span class="career-node" data-career-node aria-hidden="true"></span>
-							<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-								<span class="font-mono text-xs font-bold tracking-[0.1em] text-[var(--accent)]" data-odometer={String(milestone.period || "")}>{milestone.period}</span>
-								<span class="career-marker-pill font-mono text-[11px] font-bold">{milestone.marker} / {String(milestones.length).padStart(2, "0")}</span>
+					<div class="career-cards space-y-4 sm:space-y-5">
+						{milestones.map((milestone: any, index: number) => (
+							<div class="career-milestone-row" data-milestone-card>
+								<span class="career-node" data-career-node aria-hidden="true"></span>
+								<article class="project-card career-milestone-card relative p-3 sm:p-5">
+									<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+										<span class="font-mono text-xs font-bold tracking-[0.1em] text-[var(--accent)]" data-odometer={String(milestone.period || "")}>{milestone.period}</span>
+										<span class="career-marker-pill font-mono text-[11px] font-bold">{milestone.marker} / {String(milestones.length).padStart(2, "0")}</span>
+									</div>
+									{index < 2 ? <details class="career-details">
+										<summary class="career-summary group">
+											<span class="career-summary-heading"><span class="career-title">{milestone.title}</span><span class="career-toggle-pill"><span class="career-open-label">{index === 0 ? copy.exploreExperience || "Explore experience" : copy.exploreSkills || "Explore skills"}</span><span class="career-close-label">{index === 0 ? "Hide experience" : "Hide skills"}</span><svg class="career-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></span></span>
+											<span class="career-description">{milestone.description}</span>
+										</summary>
+										{index === 0 ? <div class="career-expanded-content">{automotive.map((area: any, areaIndex: number) => <article class="career-stagger-item grid grid-cols-[2rem_1fr] gap-3 border-b border-[var(--line)]/70 py-3 sm:grid-cols-[2rem_12rem_1fr]" style={`--item-index:${areaIndex}`}><span class="font-mono text-xs font-bold tabular-nums text-[var(--accent)]">{String(areaIndex + 1).padStart(2, "0")}</span><div><h4 class="font-semibold text-[var(--ink)]">{area.area}</h4><span class="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--muted)]">{area.category}</span></div><ul class="col-start-2 list-disc space-y-0.5 pl-4 text-sm leading-relaxed text-[var(--muted)] marker:text-[var(--accent)] sm:col-start-auto">{area.items.map((item: string) => <li>{item}</li>)}</ul></article>)}</div> : <section class="career-expanded-content career-skills" aria-label="Web Engineering Skills"><h4 class="career-skills-title">Web Engineering Skills</h4><div class="career-skill-groups">{careerSkills.map((group: any, groupIndex: number) => <section class="career-skill-group career-stagger-item" style={`--item-index:${groupIndex}`} data-career-skill-group><h5>{group.name}</h5><ul>{group.skills.map((skill: any) => <li><span class="career-skill-chip" style={`--skill-accent:${skill.color || "#4258ff"}`} data-skill-name={skill.name} data-skill-icon={skill.icon || ""} data-skill-mark={skill.mark || ""} data-skill-color={skill.color || "#4258ff"}><CareerSkillIcon name={skill.name} icon={skill.icon} mark={skill.mark} color={skill.color || "#4258ff"} />{skill.name}</span></li>)}</ul></section>)}</div></section>}
+									</details> : <><h3 class="mb-1 text-lg font-semibold text-[var(--ink)] sm:text-xl">{milestone.title}</h3><p class="text-sm leading-relaxed text-[var(--muted)]">{milestone.description}</p></>}
+								</article>
 							</div>
-							{index < 2 ? <details class="career-details">
-								<summary class="career-summary group">
-									<span class="career-summary-heading"><span class="career-title">{milestone.title}</span><span class="career-toggle-pill"><span class="career-open-label">{index === 0 ? copy.exploreExperience || "Explore experience" : copy.exploreSkills || "Explore skills"}</span><span class="career-close-label">{index === 0 ? "Hide experience" : "Hide skills"}</span><svg class="career-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></span></span>
-									<span class="career-description">{milestone.description}</span>
-								</summary>
-								{index === 0 ? <div class="career-expanded-content">{automotive.map((area: any, areaIndex: number) => <article class="career-stagger-item grid grid-cols-[2rem_1fr] gap-3 border-b border-[var(--line)]/70 py-3 sm:grid-cols-[2rem_12rem_1fr]" style={`--item-index:${areaIndex}`}><span class="font-mono text-xs font-bold tabular-nums text-[var(--accent)]">{String(areaIndex + 1).padStart(2, "0")}</span><div><h4 class="font-semibold text-[var(--ink)]">{area.area}</h4><span class="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--muted)]">{area.category}</span></div><ul class="col-start-2 list-disc space-y-0.5 pl-4 text-sm leading-relaxed text-[var(--muted)] marker:text-[var(--accent)] sm:col-start-auto">{area.items.map((item: string) => <li>{item}</li>)}</ul></article>)}</div> : <section class="career-expanded-content career-skills" aria-label="Web Engineering Skills"><h4 class="career-skills-title">Web Engineering Skills</h4><div class="career-skill-groups">{careerSkills.map((group: any, groupIndex: number) => <section class="career-skill-group career-stagger-item" style={`--item-index:${groupIndex}`} data-career-skill-group><h5>{group.name}</h5><ul>{group.skills.map((skill: any) => <li><span class="career-skill-chip" style={`--skill-accent:${skill.color || "#4258ff"}`} data-skill-name={skill.name} data-skill-icon={skill.icon || ""} data-skill-mark={skill.mark || ""} data-skill-color={skill.color || "#4258ff"}><CareerSkillIcon name={skill.name} icon={skill.icon} mark={skill.mark} color={skill.color || "#4258ff"} />{skill.name}</span></li>)}</ul></section>)}</div></section>}
-							</details> : <><h3 class="mb-1 text-lg font-semibold text-[var(--ink)] sm:text-xl">{milestone.title}</h3><p class="text-sm leading-relaxed text-[var(--muted)]">{milestone.description}</p></>}
-						</article>
-					))}
+						))}
+					</div>
 				</div>
 			</section>
 
@@ -199,15 +203,17 @@ const homeJsonLd = [
 	.career-skill-group li { list-style: none; }
 	.career-skill-chip { display: inline-flex; min-height: 2.1rem; align-items: center; gap: .375rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--paper); padding: .28rem .55rem; color: var(--ink); font-size: .7rem; font-weight: 600; line-height: 1; transition: transform .16s cubic-bezier(.22, 1, .36, 1), border-color .16s ease, box-shadow .16s ease; }
 	.career-skill-chip:hover, .career-skill-chip:active { transform: translateY(-1.5px); border-color: var(--skill-accent, var(--accent)); box-shadow: 0 4px 12px color-mix(in srgb, var(--skill-accent, var(--accent)) 24%, transparent); }
-	.career-timeline-rail { position: absolute; top: .75rem; bottom: .75rem; left: 2px; width: 2px; border-radius: 9999px; background: color-mix(in srgb, var(--line) 45%, transparent); }
-	.career-timeline-progress { position: absolute; top: .75rem; bottom: .75rem; left: 2px; width: 2.5px; border-radius: 9999px; background: linear-gradient(to bottom, var(--accent), var(--accent-2)); transform: scaleY(0); transform-origin: top; will-change: transform; box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent); }
-	.career-timeline-spark { position: absolute; left: 3px; top: .75rem; z-index: 3; width: 9px; height: 9px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 0 2px var(--paper), 0 0 12px 2px var(--accent); transform: translate(-50%, -50%); opacity: 0; transition: opacity .2s ease; pointer-events: none; will-change: top; }
+	.career-timeline { --rail-x: .5rem; --timeline-pl: 1.65rem; position: relative; padding-left: var(--timeline-pl); }
+	@media (min-width: 640px) { .career-timeline { --rail-x: .7rem; --timeline-pl: 2.25rem; } }
+	.career-milestone-row { position: relative; }
+	.career-timeline-rail { position: absolute; top: 1.5rem; bottom: 1.5rem; left: var(--rail-x); width: 2px; border-radius: 9999px; background: color-mix(in srgb, var(--line) 45%, transparent); transform: translateX(-50%); }
+	.career-timeline-progress { position: absolute; top: 1.5rem; bottom: 1.5rem; left: var(--rail-x); width: 3px; border-radius: 9999px; background: linear-gradient(to bottom, var(--accent), var(--accent-2)); transform: translateX(-50%) scaleY(0); transform-origin: top center; will-change: transform; box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent); }
+	.career-timeline-spark { position: absolute; left: var(--rail-x); top: 1.5rem; z-index: 3; width: 9px; height: 9px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 0 2px var(--paper), 0 0 12px 2px var(--accent); transform: translate(-50%, -50%); opacity: 0; transition: opacity .2s ease; pointer-events: none; will-change: top; }
 	.career-timeline-spark.is-visible { opacity: 1; }
-	.career-node { position: absolute; left: -1.72rem; top: 1.25rem; z-index: 2; width: 1rem; height: 1rem; border-radius: 9999px; border: 3px solid var(--paper); background: color-mix(in srgb, var(--line) 75%, var(--sand-2)); transition: transform .28s cubic-bezier(.22, 1, .36, 1), background-color .24s ease, box-shadow .28s ease; }
-	@media (min-width: 640px) { .career-node { left: -2.3rem; } }
-	.career-milestone-card.is-ignited .career-node { background: var(--accent); transform: scale(1.16); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent), 0 0 12px color-mix(in srgb, var(--accent) 55%, transparent); }
+	.career-node { position: absolute; left: calc(var(--rail-x) - var(--timeline-pl)); top: 1.5rem; z-index: 2; width: 1rem; height: 1rem; border-radius: 9999px; border: 3px solid var(--paper); background: color-mix(in srgb, var(--line) 75%, var(--sand-2)); transform: translate(-50%, -50%); transition: transform .28s cubic-bezier(.22, 1, .36, 1), background-color .24s ease, box-shadow .28s ease; }
+	.career-milestone-row.is-ignited .career-node { background: var(--accent); transform: translate(-50%, -50%) scale(1.16); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent), 0 0 12px color-mix(in srgb, var(--accent) 55%, transparent); }
 	.career-marker-pill { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 9999px; background: var(--sand-1); padding: .12rem .5rem; color: var(--muted); transition: border-color .24s ease, background-color .24s ease, color .24s ease; }
-	.career-milestone-card.is-ignited .career-marker-pill { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent-2) 26%, var(--paper)); color: var(--ink); }
+	.career-milestone-row.is-ignited .career-marker-pill { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent-2) 26%, var(--paper)); color: var(--ink); }
 	.profile-identity-card { display:grid; grid-template-columns:auto minmax(0, 1fr); grid-template-areas:"avatar heading" "avatar bubble" "avatar about" "avatar socials"; align-items:center; gap:.4rem clamp(1rem, 3vw, 1.75rem); padding:clamp(.9rem, 3vw, 1.5rem); touch-action:pan-y; }
 	.profile-identity { display:contents; }
 	.profile-heading { grid-area:heading; min-width:0; text-align:left; align-self:end; }
@@ -286,9 +292,9 @@ const homeJsonLd = [
 		let currentProgress = 0;
 		let frame = 0;
 		const updateVisuals = () => {
-			careerLine.style.transform = `scaleY(${currentProgress})`;
+			careerLine.style.transform = `translateX(-50%) scaleY(${currentProgress})`;
 			const wrapHeight = timelineWrap.offsetHeight;
-			const railInset = 12; // 0.75rem
+			const railInset = 24; // 1.5rem matches top/bottom of rail and first node center
 			const usable = Math.max(0, wrapHeight - railInset * 2);
 			const tipY = railInset + usable * currentProgress;
 			if (careerSpark) {
@@ -296,8 +302,8 @@ const homeJsonLd = [
 				careerSpark.classList.toggle("is-visible", currentProgress > 0.02 && currentProgress < 0.995);
 			}
 			for (const card of milestoneCards) {
-				const nodeY = card.offsetTop + 26;
-				card.classList.toggle("is-ignited", tipY >= nodeY - 6);
+				const nodeY = card.offsetTop + 24;
+				card.classList.toggle("is-ignited", tipY >= nodeY - 4);
 			}
 		};
 		const updateTarget = () => {

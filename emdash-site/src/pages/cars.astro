@@ -58,9 +58,13 @@ const carCount = String(cars.length).padStart(2, "0");
 						{cars.map((car, index) => (
 							<button type="button" class="car-thumb" data-car-select={index} aria-pressed={index === 0 ? "true" : "false"}>
 								<span class="thumb-image">
-									{car.data.image && <Image image={car.data.image} alt="" width={160} quality={75} style={{ objectPosition: car.data.image_position || "center" }} />}
+									{car.data.image && <Image image={car.data.image} alt="" width={360} quality={80} style={{ objectPosition: car.data.image_position || "center" }} />}
+									<span class="thumb-number">{String(index + 1).padStart(2, "0")}</span>
 								</span>
-								<span class="thumb-copy"><small>{String(index + 1).padStart(2, "0")}</small><strong>{car.data.model}</strong></span>
+								<span class="thumb-copy">
+									{car.data.make && <small>{car.data.make}</small>}
+									<strong>{car.data.model}</strong>
+								</span>
 							</button>
 						))}
 					</div>
@@ -185,14 +189,17 @@ const carCount = String(cars.length).padStart(2, "0");
 	.car-utilities { grid-column:2; grid-row:2; align-self:end; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; margin:0; color:var(--muted); font-size:.75rem; }
 	.car-utilities button { min-height:40px; padding:.45rem .85rem; border:1px solid var(--line); border-radius:.5rem; color:var(--ink); background:var(--paper); font-weight:700; cursor:pointer; }
 	.car-utilities button:disabled { opacity:.5; cursor:default; }
-	.car-thumbnails { grid-column:1 / -1; display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:.65rem; margin-top:1rem; }
-	.car-thumb { display:flex; align-items:center; gap:.65rem; min-width:0; border:1px solid var(--line); border-radius:.75rem; padding:.45rem; color:var(--ink); background:var(--paper); text-align:left; cursor:pointer; }
-	.car-thumb[aria-pressed="true"] { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
-	.thumb-image { width:64px; height:48px; flex:none; overflow:hidden; border-radius:.4rem; background:var(--sand-2); }
-	.thumb-image :global(img) { width:100%; height:100%; object-fit:cover; }
-	.thumb-copy { display:grid; gap:.15rem; min-width:0; }
-	.thumb-copy small { color:var(--muted); font-size:.55rem; }
-	.thumb-copy strong { font-size:.8rem; line-height:1.2; overflow-wrap:anywhere; }
+	.car-thumbnails { grid-column:1 / -1; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:.85rem; margin-top:1.1rem; }
+	.car-thumb { display:flex; flex-direction:column; align-items:stretch; gap:.55rem; min-width:0; border:2px solid var(--line); border-radius:.9rem; padding:.5rem; color:var(--ink); background:var(--paper); text-align:left; cursor:pointer; transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+	.car-thumb:active { transform:scale(.98); }
+	.car-thumb[aria-pressed="true"] { border-color:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent); background:color-mix(in srgb, var(--accent-2) 12%, var(--paper)); }
+	.thumb-image { position:relative; width:100%; aspect-ratio:16 / 10; flex:none; overflow:hidden; border-radius:.6rem; background:var(--sand-2); }
+	.thumb-image :global(img) { width:100%; height:100%; object-fit:cover; transition:transform .28s ease; }
+	.car-thumb:hover .thumb-image :global(img) { transform:scale(1.04); }
+	.thumb-number { position:absolute; top:.4rem; left:.4rem; border-radius:9999px; border:1px solid rgba(255, 255, 255, .38); background:rgba(11, 29, 58, .78); padding:.12rem .45rem; color:#fff7df; font-family:var(--font-display, system-ui, sans-serif); font-size:.6rem; font-weight:700; letter-spacing:.1em; }
+	.thumb-copy { display:grid; gap:.1rem; min-width:0; padding:0 .15rem .1rem; }
+	.thumb-copy small { color:var(--accent); font-size:.6rem; }
+	.thumb-copy strong { font-size:.9rem; line-height:1.25; overflow-wrap:anywhere; }
 	.photo-dialog { position:fixed; inset:0; width:min(92vw, 1100px); max-width:none; max-height:92vh; margin:auto; border:1px solid #52657c; border-radius:1rem; padding:.75rem; background:#0b1729; color:#f8fafc; }
 	.photo-dialog::backdrop { background:#020817d9; }
 	.dialog-bar { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:0 .25rem .6rem; font-weight:700; }
@@ -205,12 +212,12 @@ const carCount = String(cars.length).padStart(2, "0");
 		.car-utilities { margin:.35rem 0 .8rem; }
 	}
 	@media (max-width:640px) {
-		.photo-stage { aspect-ratio:4 / 3; max-height:50vh; min-height:180px; border-radius:.75rem; }
+		.photo-stage { aspect-ratio:4 / 3; max-height:50vh; min-height:200px; border-radius:.75rem; }
 		.stage-badge, .stage-count { top:.55rem; font-size:.55rem; }
 		.stage-badge { left:.55rem; } .stage-count { right:.55rem; }
-		.car-thumbnails { display:flex; overflow-x:auto; scroll-snap-type:x proximity; padding:.15rem .1rem .45rem; }
-		.car-thumb { flex:0 0 145px; scroll-snap-align:start; }
-		.thumb-image { width:48px; height:42px; }
+		.car-thumbnails { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(188px, 58%); overflow-x:auto; scroll-snap-type:x mandatory; gap:.7rem; padding:.15rem .1rem .55rem; }
+		.car-thumb { scroll-snap-align:start; padding:.45rem; }
+		.thumb-copy strong { font-size:.85rem; }
 		.showroom-info { padding-top:.75rem; }
 	}
 	@media (prefers-reduced-motion:reduce) {

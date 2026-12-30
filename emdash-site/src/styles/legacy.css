@@ -644,57 +644,68 @@
     opacity: var(--holo-opacity, 0);
     background:
       radial-gradient(
-        320px circle at var(--holo-x) var(--holo-y),
-        rgba(255, 255, 255, 0.36),
-        rgba(255, 226, 130, 0.12) 38%,
-        transparent 68%
+        260px circle at var(--holo-x) var(--holo-y),
+        rgba(255, 255, 255, 0.55),
+        rgba(255, 214, 102, 0.16) 42%,
+        transparent 72%
       ),
       linear-gradient(
-        118deg,
-        transparent 18%,
-        rgba(215, 38, 61, 0.11) calc(var(--holo-shift) - 16%),
-        rgba(243, 198, 35, 0.22) var(--holo-shift),
-        rgba(88, 211, 162, 0.14) calc(var(--holo-shift) + 16%),
-        transparent 82%
+        115deg,
+        transparent calc(var(--holo-shift) - 34%),
+        rgba(255, 86, 120, 0.16) calc(var(--holo-shift) - 20%),
+        rgba(255, 204, 51, 0.24) calc(var(--holo-shift) - 8%),
+        rgba(255, 255, 255, 0.48) var(--holo-shift),
+        rgba(45, 212, 170, 0.2) calc(var(--holo-shift) + 9%),
+        rgba(56, 189, 248, 0.18) calc(var(--holo-shift) + 20%),
+        rgba(168, 85, 247, 0.14) calc(var(--holo-shift) + 30%),
+        transparent calc(var(--holo-shift) + 44%)
       );
-    mix-blend-mode: overlay;
-    transition: opacity 280ms ease;
+    mix-blend-mode: normal;
+    transition: opacity 260ms ease;
   }
 
   html.dark .holo-glare {
     background:
       radial-gradient(
-        340px circle at var(--holo-x) var(--holo-y),
-        rgba(255, 244, 214, 0.24),
-        rgba(248, 101, 62, 0.12) 40%,
-        transparent 70%
+        280px circle at var(--holo-x) var(--holo-y),
+        rgba(255, 248, 225, 0.28),
+        rgba(248, 101, 62, 0.14) 44%,
+        transparent 72%
       ),
       linear-gradient(
-        118deg,
-        transparent 16%,
-        rgba(248, 101, 62, 0.16) calc(var(--holo-shift) - 16%),
-        rgba(255, 218, 71, 0.22) var(--holo-shift),
-        rgba(88, 211, 162, 0.18) calc(var(--holo-shift) + 16%),
-        transparent 84%
+        115deg,
+        transparent calc(var(--holo-shift) - 34%),
+        rgba(248, 101, 62, 0.22) calc(var(--holo-shift) - 19%),
+        rgba(255, 218, 71, 0.26) calc(var(--holo-shift) - 7%),
+        rgba(255, 255, 255, 0.34) var(--holo-shift),
+        rgba(88, 211, 162, 0.24) calc(var(--holo-shift) + 9%),
+        rgba(56, 189, 248, 0.22) calc(var(--holo-shift) + 21%),
+        rgba(192, 132, 252, 0.18) calc(var(--holo-shift) + 31%),
+        transparent calc(var(--holo-shift) + 44%)
       );
     mix-blend-mode: screen;
   }
 
-  .holo-glare.is-intro-sweep {
-    animation: holo-intro-sweep 1150ms cubic-bezier(0.22, 1, 0.36, 1) 260ms 1 both;
+  [data-holo-intro] > .holo-glare {
+    animation: holo-ambient-drift 7.5s ease-in-out infinite alternate;
   }
 
-  @keyframes holo-intro-sweep {
+  [data-holo-card].is-holo-active > .holo-glare {
+    animation: none;
+  }
+
+  @keyframes holo-ambient-drift {
     0% {
-      opacity: 0;
-      background-position: -120% 0;
+      opacity: 0.55;
+      filter: hue-rotate(-8deg);
     }
-    28% {
-      opacity: 0.85;
+    50% {
+      opacity: 0.88;
+      filter: hue-rotate(12deg);
     }
     100% {
-      opacity: 0;
-      background-position: 160% 0;
+      opacity: 0.62;
+      filter: hue-rotate(-4deg);
     }
   }
 

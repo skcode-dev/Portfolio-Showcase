@@ -429,7 +429,8 @@ const pageCtx = createPublicPageContext({
 
 			// Holographic card glare & subtle 3D tilt ([data-holo-card])
 			if (!reduceMotion) {
-				for (const card of document.querySelectorAll<HTMLElement>("[data-holo-card]")) {
+				const holoCards = Array.from(document.querySelectorAll<HTMLElement>("[data-holo-card]"));
+				for (const card of holoCards) {
 					let glare = card.querySelector<HTMLElement>(":scope > .holo-glare");
 					if (!glare) {
 						glare = document.createElement("span");
@@ -437,13 +438,18 @@ const pageCtx = createPublicPageContext({
 						glare.setAttribute("aria-hidden", "true");
 						card.appendChild(glare);
 					}
-					if (card.hasAttribute("data-holo-intro")) {
-						glare.classList.add("is-intro-sweep");
-						glare.addEventListener("animationend", () => glare?.classList.remove("is-intro-sweep"), { once: true });
+					const isHeroIntro = card.hasAttribute("data-holo-intro");
+					if (isHeroIntro) {
+						card.style.setProperty("--holo-opacity", "0.78");
+						card.style.setProperty("--holo-shift", "36%");
+						card.style.setProperty("--holo-x", "32%");
+						card.style.setProperty("--holo-y", "28%");
 					}
 					const maxTilt = Number(card.dataset.holoTilt || 3.2);
 					let raf = 0;
+					let resetTimer = 0;
 					const applyPoint = (clientX: number, clientY: number) => {
+						window.clearTimeout(resetTimer);
 						if (raf) cancelAnimationFrame(raf);
 						raf = requestAnimationFrame(() => {
 							raf = 0;
@@ -454,7 +460,7 @@ const pageCtx = createPublicPageContext({
 							card.classList.add("is-holo-active");
 							card.style.setProperty("--holo-x", `${(px * 100).toFixed(1)}%`);
 							card.style.setProperty("--holo-y", `${(py * 100).toFixed(1)}%`);
-							card.style.setProperty("--holo-shift", `${(20 + px * 60).toFixed(1)}%`);
+							card.style.setProperty("--holo-shift", `${(12 + px * 76).toFixed(1)}%`);
 							card.style.setProperty("--holo-rx", `${((0.5 - py) * maxTilt * 2).toFixed(2)}deg`);
 							card.style.setProperty("--holo-ry", `${((px - 0.5) * maxTilt * 2).toFixed(2)}deg`);
 							card.style.setProperty("--holo-opacity", "1");
@@ -466,34 +472,86 @@ const pageCtx = createPublicPageContext({
 						card.classList.remove("is-holo-active");
 						card.style.setProperty("--holo-rx", "0deg");
 						card.style.setProperty("--holo-ry", "0deg");
-						card.style.setProperty("--holo-opacity", "0");
+						card.style.setProperty("--holo-opacity", isHeroIntro ? "0.78" : "0");
 					};
-					card.addEventListener("pointermove", (e) => applyPoint(e.clientX, e.clientY), { passive: true });
-					card.addEventListener("pointerdown", (e) => applyPoint(e.clientX, e.clientY), { passive: true });
-					card.addEventListener("pointerleave", resetCard, { passive: true });
-					card.addEventListener("pointerup", (e) => {
-						if (e.pointerType !== "mouse") window.setTimeout(resetCard, 260);
+					card.addEventListener("pointermove", (e) => {
+						if (e.pointerType === "mouse") applyPoint(e.clientX, e.clientY);
 					}, { passive: true });
-					card.addEventListener("pointercancel", resetCard, { passive: true });
+					card.addEventListener("pointerleave", (e) => {
+						if (e.pointerType === "mouse") resetCard();
+					}, { passive: true });
+					card.addEventListener("touchstart", (e) => {
+						const t = e.touches[0];
+						if (t) applyPoint(t.clientX, t.clientY);
+					}, { passive: true });
+					card.addEventListener("touchmove", (e) => {
+						const t = e.touches[0];
+						if (t) applyPoint(t.clientX, t.clientY);
+					}, { passive: true });
+					card.addEventListener("touchend", () => {
+						resetTimer = window.setTimeout(resetCard, 450);
+					}, { passive: true });
 				}
 
-				// Subtle device orientation holo shimmer on hero card when tilting phone
-				const heroHolo = document.querySelector<HTMLElement>("[data-holo-gyro]");
+				// Scroll-driven holographic prism shift on mobile & desktop (works on iOS Safari with zero permissions!)
+				const heroHolo = document.querySelector<HTMLElement>("[data-holo-intro]");
+				let scrollHoloFrame = 0;
+				const updateScrollHolo = () => {
+					scrollHoloFrame = 0;
+					for (const card of holoCards) {
+						if (card.classList.contains("is-holo-active")) continue;
+						const rect = card.getBoundingClientRect();
+						if (rect.bottom < 0 || rect.top > window.innerHeight) continue;
+						const progress = Math.max(0, Math.min(1, 1 - (rect.top + rect.height * 0.35) / (window.innerHeight + rect.height * 0.4)));
+						const wave = (Math.sin(window.scrollY * 0.014) + 1) * 0.5;
+						const shift = card === heroHolo ? 22 + ((window.scrollY * 0.22) % 64) : 16 + progress * 68;
+						const x = card === heroHolo ? 24 + wave * 52 : 20 + progress * 60;
+						const y = 22 + progress * 56;
+						card.style.setProperty("--holo-shift", `${shift.toFixed(1)}%`);
+						card.style.setProperty("--holo-x", `${x.toFixed(1)}%`);
+						card.style.setProperty("--holo-y", `${y.toFixed(1)}%`);
+						if (card !== heroHolo) {
+							card.style.setProperty("--holo-opacity", window.scrollY > 4 ? "0.68" : "0");
+						}
+					}
+				};
+				window.addEventListener("scroll", () => {
+					if (!scrollHoloFrame) scrollHoloFrame = requestAnimationFrame(updateScrollHolo);
+				}, { passive: true });
+
+				// Gentle ambient sweep animation on hero card so prism movement is visible immediately on mobile without touching
+				if (heroHolo) {
+					let startTs = 0;
+					const driftHero = (ts: number) => {
+						if (!startTs) startTs = ts;
+						if (!heroHolo.classList.contains("is-holo-active") && window.scrollY < 10) {
+							const elapsed = (ts - startTs) / 1000;
+							const s = (Math.sin(elapsed * 1.15) + 1) * 0.5; // 0..1 smooth oscillation
+							const c = (Math.cos(elapsed * 0.85) + 1) * 0.5;
+							heroHolo.style.setProperty("--holo-shift", `${(18 + s * 64).toFixed(1)}%`);
+							heroHolo.style.setProperty("--holo-x", `${(22 + s * 56).toFixed(1)}%`);
+							heroHolo.style.setProperty("--holo-y", `${(24 + c * 48).toFixed(1)}%`);
+						}
+						requestAnimationFrame(driftHero);
+					};
+					requestAnimationFrame(driftHero);
+				}
+
 				if (heroHolo && "DeviceOrientationEvent" in window) {
 					window.addEventListener(
 						"deviceorientation",
 						(e) => {
 							if (e.gamma === null || e.beta === null || heroHolo.classList.contains("is-holo-active")) return;
-							const gx = Math.max(-25, Math.min(25, e.gamma)) / 25; // -1..1
-							const gy = Math.max(-25, Math.min(25, e.beta - 45)) / 25; // centered around ~45deg phone hold angle
+							const gx = Math.max(-25, Math.min(25, e.gamma)) / 25;
+							const gy = Math.max(-25, Math.min(25, e.beta - 45)) / 25;
 							const px = (gx + 1) * 50;
 							const py = (gy + 1) * 50;
 							heroHolo.style.setProperty("--holo-x", `${px.toFixed(1)}%`);
 							heroHolo.style.setProperty("--holo-y", `${py.toFixed(1)}%`);
-							heroHolo.style.setProperty("--holo-shift", `${(20 + (px / 100) * 60).toFixed(1)}%`);
-							heroHolo.style.setProperty("--holo-rx", `${(-gy * 2.2).toFixed(2)}deg`);
-							heroHolo.style.setProperty("--holo-ry", `${(gx * 2.6).toFixed(2)}deg`);
-							heroHolo.style.setProperty("--holo-opacity", "0.72");
+							heroHolo.style.setProperty("--holo-shift", `${(14 + (px / 100) * 72).toFixed(1)}%`);
+							heroHolo.style.setProperty("--holo-rx", `${(-gy * 2.4).toFixed(2)}deg`);
+							heroHolo.style.setProperty("--holo-ry", `${(gx * 2.8).toFixed(2)}deg`);
+							heroHolo.style.setProperty("--holo-opacity", "0.95");
 						},
 						{ passive: true },
 					);
