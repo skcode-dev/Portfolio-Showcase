@@ -3,12 +3,58 @@ import mapSvg from "../../public/japan-prefectures.svg?raw";
 import Base from "../layouts/Base.astro";
 import PageIntro from "../components/PageIntro.astro";
 import { entries, pageContent, interfaceCopy } from "../lib/cms";
+import seededOnsens from "../data/onsens.json";
 
-const [page, copy, prefectures] = await Promise.all([
+const [page, copy, prefectures, cmsOnsens] = await Promise.all([
 	pageContent("places"),
 	interfaceCopy(),
 	entries("prefectures", { limit: 100, orderBy: { code: "asc" } }),
+	entries("onsens", { limit: 200 }).catch(() => []),
 ]);
+type OnsenItem = {
+	name: string;
+	prefecture_code: string;
+	inn?: string;
+	year?: string;
+	note?: string;
+};
+const regionOf = (code: string): string => {
+	const n = Number(code);
+	if (n >= 1 && n <= 7) return "hokkaido-tohoku";
+	if (n >= 8 && n <= 14) return "kanto";
+	if (n >= 15 && n <= 24) return "chubu";
+	if (n >= 25 && n <= 39) return "west";
+	return "kyushu";
+};
+const regionTabs = [
+	{ id: "all", label: "All" },
+	{ id: "hokkaido-tohoku", label: "北海道・東北" },
+	{ id: "kanto", label: "関東" },
+	{ id: "chubu", label: "中部" },
+	{ id: "west", label: "関西・中四国" },
+	{ id: "kyushu", label: "九州" },
+];
+const onsens: OnsenItem[] = cmsOnsens.length
+	? cmsOnsens.map((entry: any) => ({
+			name: String(entry.data.name || ""),
+			prefecture_code: String(entry.data.prefecture_code || "").padStart(2, "0"),
+			inn: entry.data.inn ? String(entry.data.inn) : "",
+			year: entry.data.year ? String(entry.data.year) : "",
+			note: entry.data.note ? String(entry.data.note) : "",
+		}))
+	: (seededOnsens as OnsenItem[]).map((item) => ({
+			...item,
+			prefecture_code: String(item.prefecture_code).padStart(2, "0"),
+		}));
+const prefNameByCode = new Map(
+	prefectures.map((p: any) => [String(p.data.code).padStart(2, "0"), String(p.data.name || "")]),
+);
+const onsenPrefCount = new Set(onsens.map((o) => o.prefecture_code).filter(Boolean)).size;
+const regionCounts = onsens.reduce<Record<string, number>>((acc, o) => {
+	const r = regionOf(o.prefecture_code);
+	acc[r] = (acc[r] || 0) + 1;
+	return acc;
+}, {});
 const scoreColors: Record<number, string> = {
 	0: "#d9d6e5",
 	1: "#8bc9e8",
@@ -39,8 +85,40 @@ const prefectureMeta = prefectures.map((prefecture) => ({
 
 <Base title={page?.title || "Places I've Visited"} description={page?.description}>
 	<main class="min-h-screen px-4 pb-16 pt-20 sm:px-6 sm:pt-28 lg:px-8">
-		<div class="container mx-auto w-full min-w-0 max-w-6xl space-y-6 sm:space-y-8" data-places-app data-prefectures={JSON.stringify(prefectureMeta)} data-scores={JSON.stringify(scoreDescriptions)}>
+		<div class="container mx-auto w-full min-w-0 max-w-6xl space-y-6 sm:space-y-8" data-places-app data-prefectures={JSON.stringify(prefectureMeta)} data-scores={JSON.stringify(scoreDescriptions)} data-onsens={JSON.stringify(onsens)}>
 			<PageIntro section={page?.section || "Japan"} title={page?.title || "Places I've Visited"} description={page?.description} body={page?.body} />
+
+			<section class="section-shell space-y-2.5 p-2.5 sm:p-4" aria-labelledby="score-legend-title">
+				<div class="flex items-center justify-between gap-2 px-0.5">
+					<h2 id="score-legend-title" class="scale-compact-heading">{copy.travelScale || "Travel scale"}</h2>
+					<span class="text-[11px] text-[var(--muted)]">Tap to filter map</span>
+				</div>
+				<ol class="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
+					{scoreDescriptions.map((item) => {
+						const count = scoreCountMap[Number(item.score)] || 0;
+						return (
+							<li>
+								<button
+									type="button"
+									class="score-filter-card flex min-h-[2.4rem] w-full items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2 py-1.5 text-left"
+									data-score-filter={item.score}
+									aria-pressed="false"
+									title={`${item.title}: ${item.detail}`}
+								>
+									<span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-black/10 text-xs font-extrabold text-[#201d19]" style={{ backgroundColor: scoreColors[Number(item.score)] || "#d9d6e5" }}>{item.score}</span>
+									<span class="min-w-0 flex-1 truncate text-xs font-semibold text-[var(--ink)]">{item.title}</span>
+									<span class="score-count-badge">{count}</span>
+								</button>
+							</li>
+						);
+					})}
+				</ol>
+				<div class="filtered-prefectures" data-filtered-prefectures hidden aria-live="polite">
+					<p class="filtered-prefectures-label" data-filtered-label></p>
+					<div class="filtered-prefectures-chips" data-filtered-chips></div>
+				</div>
+			</section>
+
 			<section class="section-shell p-3 sm:p-5" aria-label={copy.travelMapLabel || "Japan travel map"}>
 				<div class="japan-map-hint mb-2 flex items-center justify-between gap-2 text-xs text-[var(--muted)]">
 					<span>Tap any prefecture to inspect</span>
@@ -58,7 +136,8 @@ const prefectureMeta = prefectures.map((prefecture) => ({
 					<span class="map-selection-badge" data-selection-badge style={`background-color:${scoreColors[5]}`}>5</span>
 					<div class="min-w-0 flex-1">
 						<p class="map-selection-name" data-selection-name>Tap a prefecture on the map</p>
-						<p class="map-selection-detail" data-selection-detail>Or tap any level below to highlight matching prefectures.</p>
+						<p class="map-selection-detail" data-selection-detail>Or tap a travel scale level above to highlight.</p>
+						<div class="map-selection-onsens" data-selection-onsens hidden></div>
 					</div>
 				</div>
 
@@ -70,38 +149,52 @@ const prefectureMeta = prefectures.map((prefecture) => ({
 				<p class="mt-2 text-right text-xs text-[var(--muted)]">{copy.travelMapAttribution || "Map data by Geolonia"} · <a class="inline-flex min-h-[40px] items-center underline underline-offset-2" href="https://www.gnu.org/licenses/fdl-1.3.html" target="_blank" rel="noreferrer">{copy.travelMapLicense || "GFDL"}</a></p>
 			</section>
 
-			<section class="section-shell space-y-4 p-3 sm:space-y-5 sm:p-5" aria-labelledby="score-legend-title">
+			<section class="section-shell space-y-4 p-3 sm:space-y-5 sm:p-5" aria-labelledby="onsen-log-title">
 				<div class="flex flex-wrap items-baseline justify-between gap-2">
-					<h2 id="score-legend-title" class="text-2xl font-semibold text-[var(--ink)]">{copy.travelScale || "Travel scale"}</h2>
-					<span class="text-xs text-[var(--muted)]">Tap a level to highlight on map</span>
+					<div class="flex items-center gap-2">
+						<span aria-hidden="true" class="text-xl">♨️</span>
+						<h2 id="onsen-log-title" class="text-2xl font-semibold text-[var(--ink)]">Onsen Log</h2>
+					</div>
+					<span class="onsen-summary-pill font-mono text-xs font-bold">
+						<span data-odometer={String(onsens.length)}>{onsens.length}</span> onsens · <span data-odometer={String(onsenPrefCount)}>{onsenPrefCount}</span> prefectures
+					</span>
 				</div>
-				<ol class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-					{scoreDescriptions.map((item) => {
-						const count = scoreCountMap[Number(item.score)] || 0;
+				<div class="onsen-region-tabs" role="tablist" aria-label="Filter onsen by region">
+					{regionTabs.map((tab, idx) => {
+						const count = tab.id === "all" ? onsens.length : regionCounts[tab.id] || 0;
 						return (
-							<li>
-								<button
-									type="button"
-									class="score-filter-card flex min-h-20 w-full items-center gap-3.5 rounded-xl border border-[var(--line)] bg-[var(--paper)] p-3.5 text-left"
-									data-score-filter={item.score}
-									aria-pressed="false"
-								>
-									<span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-black/10 text-lg font-bold text-[#201d19] shadow-sm" style={{ backgroundColor: scoreColors[Number(item.score)] || "#d9d6e5" }}>{item.score}</span>
-									<span class="min-w-0 flex-1">
-										<span class="flex items-center justify-between gap-2">
-											<span class="font-semibold text-[var(--ink)]">{item.title}</span>
-											<span class="score-count-badge">{count}</span>
-										</span>
-										<span class="mt-0.5 block text-sm leading-snug text-[var(--muted)]">{item.detail}</span>
-									</span>
-								</button>
-							</li>
+							<button
+								type="button"
+								role="tab"
+								aria-selected={idx === 0 ? "true" : "false"}
+								class:list={["onsen-region-tab", { "is-active": idx === 0 }]}
+								data-onsen-region-tab={tab.id}
+							>
+								<span>{tab.label}</span>
+								<span class="onsen-tab-count">{count}</span>
+							</button>
 						);
 					})}
-				</ol>
-				<div class="filtered-prefectures" data-filtered-prefectures hidden aria-live="polite">
-					<p class="filtered-prefectures-label" data-filtered-label></p>
-					<div class="filtered-prefectures-chips" data-filtered-chips></div>
+				</div>
+				<div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+					{onsens.map((item) => {
+						const prefLabel = prefNameByCode.get(item.prefecture_code) || item.prefecture_code;
+						const region = regionOf(item.prefecture_code);
+						return (
+							<button
+								type="button"
+								class="onsen-card"
+								data-onsen-pref={item.prefecture_code}
+								data-onsen-region={region}
+							>
+								<div class="onsen-card-top">
+									<span class="onsen-pref-tag">{prefLabel}</span>
+									{item.year && <span class="onsen-year font-mono">{item.year}</span>}
+								</div>
+								<strong class="onsen-name">{item.name}</strong>
+							</button>
+						);
+					})}
 				</div>
 			</section>
 		</div>
@@ -113,6 +206,7 @@ const prefectureMeta = prefectures.map((prefecture) => ({
 	if (app) {
 		const prefectures = JSON.parse(app.dataset.prefectures || "[]") as Array<{ code: string; name: string; score: number }>;
 		const scores = JSON.parse(app.dataset.scores || "[]") as Array<{ score: number; title: string; detail: string }>;
+		const onsens = JSON.parse(app.dataset.onsens || "[]") as Array<{ name: string; prefecture_code: string; inn?: string; year?: string }>;
 		const scoreColors: Record<number, string> = {
 			0: "#d9d6e5",
 			1: "#8bc9e8",
@@ -131,6 +225,9 @@ const prefectureMeta = prefectures.map((prefecture) => ({
 		const badgeEl = app.querySelector<HTMLElement>("[data-selection-badge]");
 		const nameEl = app.querySelector<HTMLElement>("[data-selection-name]");
 		const detailEl = app.querySelector<HTMLElement>("[data-selection-detail]");
+		const selectionOnsensEl = app.querySelector<HTMLElement>("[data-selection-onsens]");
+		const onsenButtons = Array.from(app.querySelectorAll<HTMLButtonElement>("[data-onsen-pref]"));
+		const regionTabButtons = Array.from(app.querySelectorAll<HTMLButtonElement>("[data-onsen-region-tab]"));
 		const filteredBox = app.querySelector<HTMLElement>("[data-filtered-prefectures]");
 		const filteredLabel = app.querySelector<HTMLElement>("[data-filtered-label]");
 		const filteredChips = app.querySelector<HTMLElement>("[data-filtered-chips]");
@@ -167,7 +264,24 @@ const prefectureMeta = prefectures.map((prefecture) => ({
 				badgeEl.style.backgroundColor = scoreColors[score] || scoreColors[0];
 				nameEl.textContent = svgTitle || pref?.name || `Prefecture ${selectedCode}`;
 				detailEl.textContent = meta ? `${meta.title} — ${meta.detail}` : `Score ${score}`;
+				if (selectionOnsensEl) {
+					const matchedOnsens = onsens.filter((o) => o.prefecture_code === selectedCode);
+					if (matchedOnsens.length) {
+						selectionOnsensEl.replaceChildren(
+							...matchedOnsens.map((o) => {
+								const pill = document.createElement("span");
+								pill.className = "selection-onsen-pill";
+								pill.textContent = `♨️ ${o.name}${o.year ? ` (${o.year})` : ""}`;
+								return pill;
+							}),
+						);
+						selectionOnsensEl.hidden = false;
+					} else {
+						selectionOnsensEl.hidden = true;
+					}
+				}
 			} else if (activeScore !== null && badgeEl && nameEl && detailEl) {
+				if (selectionOnsensEl) selectionOnsensEl.hidden = true;
 				const meta = scoreByNum.get(activeScore);
 				const matching = prefectures.filter((p) => p.score === activeScore);
 				badgeEl.textContent = String(activeScore);
@@ -178,7 +292,12 @@ const prefectureMeta = prefectures.map((prefecture) => ({
 				badgeEl.textContent = "🇯🇵";
 				badgeEl.style.backgroundColor = "var(--sand-2)";
 				nameEl.textContent = "Tap a prefecture on the map";
-				detailEl.textContent = "Or tap any level below to highlight matching prefectures.";
+				detailEl.textContent = "Or tap a travel scale level above to highlight.";
+				if (selectionOnsensEl) selectionOnsensEl.hidden = true;
+			}
+
+			for (const btn of onsenButtons) {
+				btn.classList.toggle("is-active", selectedCode !== null && btn.dataset.onsenPref === selectedCode);
 			}
 
 			if (filteredBox && filteredLabel && filteredChips) {
@@ -237,6 +356,31 @@ const prefectureMeta = prefectures.map((prefecture) => ({
 			});
 		}
 
+		for (const btn of onsenButtons) {
+			btn.addEventListener("click", () => {
+				const code = String(btn.dataset.onsenPref || "").padStart(2, "0");
+				if (!code) return;
+				activeScore = null;
+				selectedCode = selectedCode === code ? null : code;
+				renderSelection();
+				mapContainer?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+			});
+		}
+
+		for (const tab of regionTabButtons) {
+			tab.addEventListener("click", () => {
+				const region = tab.dataset.onsenRegionTab || "all";
+				for (const t of regionTabButtons) {
+					const active = t === tab;
+					t.classList.toggle("is-active", active);
+					t.setAttribute("aria-selected", String(active));
+				}
+				for (const card of onsenButtons) {
+					card.hidden = region !== "all" && card.dataset.onsenRegion !== region;
+				}
+			});
+		}
+
 		resetBtn?.addEventListener("click", () => {
 			activeScore = null;
 			selectedCode = null;
@@ -259,13 +403,32 @@ const prefectureMeta = prefectures.map((prefecture) => ({
 	.map-selection-badge { display: flex; width: 2.5rem; height: 2.5rem; flex: none; align-items: center; justify-content: center; border-radius: .65rem; border: 1px solid rgba(0, 0, 0, .14); color: #201d19; font-weight: 800; font-size: 1rem; }
 	.map-selection-name { font-size: .9rem; font-weight: 700; color: var(--ink); line-height: 1.3; }
 	.map-selection-detail { font-size: .78rem; color: var(--muted); line-height: 1.4; margin-top: .1rem; }
+	.map-selection-onsens { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .45rem; }
+	.map-selection-onsens[hidden] { display: none; }
+	:global(.selection-onsen-pill) { display: inline-flex; align-items: center; gap: .25rem; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 9999px; background: color-mix(in srgb, var(--accent) 10%, var(--paper)); padding: .18rem .55rem; color: var(--ink); font-size: .74rem; font-weight: 700; }
+	.onsen-summary-pill { border: 1px solid var(--line); border-radius: 9999px; background: var(--sand-1); padding: .2rem .65rem; color: var(--muted); }
+	.onsen-region-tabs { display: flex; flex-wrap: wrap; gap: .35rem; }
+	.onsen-region-tab { display: inline-flex; min-height: 2.25rem; align-items: center; gap: .3rem; border: 1.5px solid var(--line); border-radius: 9999px; background: var(--paper); padding: .22rem .65rem; color: var(--muted); font-size: .74rem; font-weight: 700; cursor: pointer; transition: border-color .16s ease, background-color .16s ease, color .16s ease; }
+	.onsen-region-tab:hover { border-color: var(--accent); color: var(--ink); }
+	.onsen-region-tab.is-active { border-color: var(--accent); background: var(--accent-2); color: #0b1d3a; }
+	.onsen-tab-count { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .66rem; opacity: .8; }
+	.onsen-card { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; width: 100%; border: 1.5px solid var(--line); border-radius: .75rem; background: var(--paper); padding: .55rem .65rem; text-align: left; cursor: pointer; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
+	.onsen-card[hidden] { display: none; }
+	.onsen-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+	.onsen-card:active { transform: scale(.98); }
+	.onsen-card.is-active { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); background: color-mix(in srgb, var(--accent-2) 14%, var(--paper)); }
+	.onsen-card-top { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .35rem; }
+	.onsen-pref-tag { font-size: .65rem; font-weight: 700; color: var(--accent); letter-spacing: .03em; white-space: nowrap; }
+	.onsen-year { font-size: .66rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+	.onsen-name { font-size: .88rem; font-weight: 700; color: var(--ink); line-height: 1.25; }
 	.map-visit-track { height: .4rem; flex: 1; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--line) 45%, transparent); }
 	.map-visit-progress { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+	.scale-compact-heading { font-family: var(--font-display), system-ui, sans-serif; font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
 	.score-filter-card { cursor: pointer; transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
 	.score-filter-card:hover { border-color: var(--accent); }
 	.score-filter-card.is-active { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--paper)); }
-	.score-count-badge { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .72rem; font-weight: 700; color: var(--muted); background: var(--sand-1); border: 1px solid var(--line); border-radius: 9999px; padding: .1rem .45rem; }
-	.filtered-prefectures { border-top: 1px solid var(--line); padding-top: .9rem; }
+	.score-count-badge { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .68rem; font-weight: 700; color: var(--muted); flex: none; }
+	.filtered-prefectures { border-top: 1px solid var(--line); padding-top: .65rem; }
 	.filtered-prefectures[hidden] { display: none; }
 	.filtered-prefectures-label { font-size: .78rem; font-weight: 700; color: var(--muted); margin-bottom: .55rem; }
 	.filtered-prefectures-chips { display: flex; flex-wrap: wrap; gap: .4rem; }

@@ -329,6 +329,49 @@
       ]
     },
     {
+      "slug": "onsens",
+      "label": "Onsen log",
+      "labelSingular": "Onsen",
+      "routable": false,
+      "supports": [
+        "drafts",
+        "revisions",
+        "search",
+        "seo"
+      ],
+      "fields": [
+        {
+          "slug": "name",
+          "label": "Onsen name",
+          "type": "string",
+          "required": true,
+          "searchable": true
+        },
+        {
+          "slug": "prefecture_code",
+          "label": "Prefecture code (01–47)",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "inn",
+          "label": "Inn / Facility",
+          "type": "string",
+          "searchable": true
+        },
+        {
+          "slug": "year",
+          "label": "Visited year(s)",
+          "type": "string"
+        },
+        {
+          "slug": "note",
+          "label": "Note",
+          "type": "text"
+        }
+      ]
+    },
+    {
       "slug": "site_copy",
       "label": "Interface copy",
       "labelSingular": "Copy set",
@@ -1858,6 +1901,404 @@
           "time": "3:28:53",
           "event": "Kurobe Meisui Marathon",
           "date": "2019-05-26T00:00:00.000Z"
+        }
+      }
+    ],
+    "onsens": [
+      {
+        "id": "onsen-1",
+        "slug": "onsen-1",
+        "status": "published",
+        "data": {
+          "name": "登別温泉",
+          "prefecture_code": "01",
+          "inn": "花鐘亭はなや",
+          "year": "2017",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-2",
+        "slug": "onsen-2",
+        "status": "published",
+        "data": {
+          "name": "洞爺湖温泉",
+          "prefecture_code": "01",
+          "inn": "",
+          "year": "2022",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-3",
+        "slug": "onsen-3",
+        "status": "published",
+        "data": {
+          "name": "白老温泉",
+          "prefecture_code": "01",
+          "inn": "界 ポロト",
+          "year": "2022",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-4",
+        "slug": "onsen-4",
+        "status": "published",
+        "data": {
+          "name": "酸ヶ湯温泉",
+          "prefecture_code": "02",
+          "inn": "酸ヶ湯温泉",
+          "year": "2026",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-5",
+        "slug": "onsen-5",
+        "status": "published",
+        "data": {
+          "name": "作並温泉",
+          "prefecture_code": "04",
+          "inn": "ゆづくしSalon一の坊",
+          "year": "2017",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-6",
+        "slug": "onsen-6",
+        "status": "published",
+        "data": {
+          "name": "銀山温泉",
+          "prefecture_code": "06",
+          "inn": "古山閣 クラノバ",
+          "year": "2017",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-7",
+        "slug": "onsen-7",
+        "status": "published",
+        "data": {
+          "name": "鬼怒川温泉",
+          "prefecture_code": "09",
+          "inn": "七重八重",
+          "year": "2018",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-8",
+        "slug": "onsen-8",
+        "status": "published",
+        "data": {
+          "name": "草津温泉",
+          "prefecture_code": "10",
+          "inn": "草津ホテル",
+          "year": "2016",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-9",
+        "slug": "onsen-9",
+        "status": "published",
+        "data": {
+          "name": "伊香保温泉",
+          "prefecture_code": "10",
+          "inn": "晴観荘",
+          "year": "2018",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-10",
+        "slug": "onsen-10",
+        "status": "published",
+        "data": {
+          "name": "万座温泉",
+          "prefecture_code": "10",
+          "inn": "日進館",
+          "year": "2018",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-11",
+        "slug": "onsen-11",
+        "status": "published",
+        "data": {
+          "name": "姥子温泉",
+          "prefecture_code": "14",
+          "inn": "山越旅館",
+          "year": "2018",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-12",
+        "slug": "onsen-12",
+        "status": "published",
+        "data": {
+          "name": "山中温泉",
+          "prefecture_code": "17",
+          "inn": "かがり吉祥亭",
+          "year": "2016",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-13",
+        "slug": "onsen-13",
+        "status": "published",
+        "data": {
+          "name": "あわら温泉",
+          "prefecture_code": "18",
+          "inn": "政竜閣",
+          "year": "2019",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-14",
+        "slug": "onsen-14",
+        "status": "published",
+        "data": {
+          "name": "ほったらかし温泉",
+          "prefecture_code": "19",
+          "inn": "ほったらかし温泉",
+          "year": "2018",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-15",
+        "slug": "onsen-15",
+        "status": "published",
+        "data": {
+          "name": "石和温泉",
+          "prefecture_code": "19",
+          "inn": "",
+          "year": "2018",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-16",
+        "slug": "onsen-16",
+        "status": "published",
+        "data": {
+          "name": "白骨温泉",
+          "prefecture_code": "20",
+          "inn": "泡の湯",
+          "year": "2016",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-17",
+        "slug": "onsen-17",
+        "status": "published",
+        "data": {
+          "name": "星野温泉",
+          "prefecture_code": "20",
+          "inn": "星野温泉",
+          "year": "2017",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-18",
+        "slug": "onsen-18",
+        "status": "published",
+        "data": {
+          "name": "蓼科温泉",
+          "prefecture_code": "20",
+          "inn": "テラス蓼科",
+          "year": "2024",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-19",
+        "slug": "onsen-19",
+        "status": "published",
+        "data": {
+          "name": "下呂温泉",
+          "prefecture_code": "21",
+          "inn": "翔月",
+          "year": "2014",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-20",
+        "slug": "onsen-20",
+        "status": "published",
+        "data": {
+          "name": "白鳥温泉",
+          "prefecture_code": "21",
+          "inn": "美人の湯しろとり かみほの湯",
+          "year": "2023",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-21",
+        "slug": "onsen-21",
+        "status": "published",
+        "data": {
+          "name": "土肥温泉",
+          "prefecture_code": "22",
+          "inn": "牧水荘 土肥館",
+          "year": "2015",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-22",
+        "slug": "onsen-22",
+        "status": "published",
+        "data": {
+          "name": "熱海温泉",
+          "prefecture_code": "22",
+          "inn": "リラックスリゾートホテル",
+          "year": "2019",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-23",
+        "slug": "onsen-23",
+        "status": "published",
+        "data": {
+          "name": "西浦温泉",
+          "prefecture_code": "23",
+          "inn": "末広",
+          "year": "2024",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-24",
+        "slug": "onsen-24",
+        "status": "published",
+        "data": {
+          "name": "猿投温泉",
+          "prefecture_code": "23",
+          "inn": "猿投温泉",
+          "year": "2024",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-25",
+        "slug": "onsen-25",
+        "status": "published",
+        "data": {
+          "name": "鳥羽温泉",
+          "prefecture_code": "24",
+          "inn": "湯快リゾート",
+          "year": "2016",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-26",
+        "slug": "onsen-26",
+        "status": "published",
+        "data": {
+          "name": "有馬温泉",
+          "prefecture_code": "28",
+          "inn": "金の湯",
+          "year": "2014",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-27",
+        "slug": "onsen-27",
+        "status": "published",
+        "data": {
+          "name": "湯村温泉",
+          "prefecture_code": "28",
+          "inn": "湧泉の宿 ゆあむ",
+          "year": "2023",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-28",
+        "slug": "onsen-28",
+        "status": "published",
+        "data": {
+          "name": "城崎温泉",
+          "prefecture_code": "28",
+          "inn": "",
+          "year": "2023",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-29",
+        "slug": "onsen-29",
+        "status": "published",
+        "data": {
+          "name": "玉造温泉",
+          "prefecture_code": "32",
+          "inn": "湯陣 千代の湯",
+          "year": "2023",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-30",
+        "slug": "onsen-30",
+        "status": "published",
+        "data": {
+          "name": "道後温泉",
+          "prefecture_code": "38",
+          "inn": "大和屋本店",
+          "year": "2024",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-31",
+        "slug": "onsen-31",
+        "status": "published",
+        "data": {
+          "name": "黒川温泉",
+          "prefecture_code": "43",
+          "inn": "夢龍胆",
+          "year": "2020",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-32",
+        "slug": "onsen-32",
+        "status": "published",
+        "data": {
+          "name": "別府温泉",
+          "prefecture_code": "44",
+          "inn": "亀の井ホテル",
+          "year": "2016",
+          "note": ""
+        }
+      },
+      {
+        "id": "onsen-33",
+        "slug": "onsen-33",
+        "status": "published",
+        "data": {
+          "name": "由布院温泉",
+          "prefecture_code": "44",
+          "inn": "",
+          "year": "2016",
+          "note": ""
         }
       }
     ],

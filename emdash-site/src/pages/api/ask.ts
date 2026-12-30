@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
 import { entries, profileContent } from "../../lib/cms";
 import { resolveGeminiConfig } from "../../lib/daily-news";
+import seededOnsens from "../../data/onsens.json";
 
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX_REQUESTS = 15;
@@ -26,13 +27,14 @@ const PRESET_QUESTIONS: Record<string, string> = {
 };
 
 async function buildPortfolioContext(): Promise<string> {
-	const [profile, projects, running, prefectures, cars, destinations] = await Promise.all([
+	const [profile, projects, running, prefectures, cars, destinations, cmsOnsens] = await Promise.all([
 		profileContent().catch(() => null),
 		entries("projects", { limit: 30, orderBy: { display_order: "asc" } }).catch(() => []),
 		entries("running_results", { limit: 20, orderBy: { date: "desc" } }).catch(() => []),
 		entries("prefectures", { limit: 50 }).catch(() => []),
 		entries("cars", { limit: 20, orderBy: { number: "desc" } }).catch(() => []),
 		entries("destinations", { limit: 50 }).catch(() => []),
+		entries("onsens", { limit: 100 }).catch(() => []),
 	]);
 
 	const milestones = (profile?.career_milestones ?? [])
@@ -63,6 +65,12 @@ async function buildPortfolioContext(): Promise<string> {
 		.filter(Boolean)
 		.slice(0, 20)
 		.join(", ");
+	const onsenData = cmsOnsens.length
+		? cmsOnsens.map((o: any) => o.data)
+		: seededOnsens;
+	const onsenSummary = onsenData
+		.map((o: any) => `${o.name}${o.year ? `[${o.year}]` : ""}`)
+		.join(", ");
 
 	return [
 		`Name: ${profile?.name || "skCode (Shota)"}`,
@@ -72,6 +80,7 @@ async function buildPortfolioContext(): Promise<string> {
 		projectList ? `Portfolio Projects (${projects.length}):\n${projectList}` : "",
 		runList ? `Running Personal Bests:\n${runList}` : "",
 		`Japan Travel: ${visitedPrefCount} / 47 prefectures visited${homeTurf ? ` (Home turf: ${homeTurf})` : ""}`,
+		onsenSummary ? `Onsen Visited (${onsenData.length}): ${onsenSummary}` : "",
 		worldPlaces ? `International Destinations: ${worldPlaces}` : "",
 		carList ? `Cars Owned:\n${carList}` : "",
 		"Site Stack: Astro, EmDash CMS, React, TypeScript, TailwindCSS, Cloudflare Workers / D1 / R2, Google Model Viewer (3D avatar), Gemini API (Daily Tech News & this AI guide).",

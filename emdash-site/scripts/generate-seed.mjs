@@ -4,11 +4,12 @@ import { resolve } from "node:path";
 const root = resolve(import.meta.dirname, "..");
 const source = async (path) => JSON.parse(await readFile(resolve(root, path), "utf8"));
 
-const [projects, profile, techCategories, careerSkills] = await Promise.all([
+const [projects, profile, techCategories, careerSkills, onsens] = await Promise.all([
 	source("src/data/projects.json"),
 	source("src/data/profile.json"),
-		source("src/data/techCategories.json"),
+	source("src/data/techCategories.json"),
 	source("src/data/careerSkills.json"),
+	source("src/data/onsens.json"),
 ]);
 
 const pages = [
@@ -103,6 +104,13 @@ const fields = {
 		{ slug: "distance", label: "Distance", type: "string", required: true }, { slug: "time", label: "Time", type: "string", required: true },
 		{ slug: "event", label: "Event", type: "string" }, { slug: "date", label: "Date", type: "datetime" },
 	],
+	onsens: [
+		{ slug: "name", label: "Onsen name", type: "string", required: true, searchable: true },
+		{ slug: "prefecture_code", label: "Prefecture code (01–47)", type: "string", required: true },
+		{ slug: "inn", label: "Inn / Facility", type: "string", searchable: true },
+		{ slug: "year", label: "Visited year(s)", type: "string" },
+		{ slug: "note", label: "Note", type: "text" },
+	],
 	site_copy: [
 		{ slug: "values", label: "Interface labels and page microcopy (JSON)", type: "json" },
 	],
@@ -110,8 +118,8 @@ const fields = {
 
 const collections = Object.entries(fields).map(([slug, definition]) => ({
 	slug,
-	label: ({ pages: "Page content", profile: "Profile", projects: "Projects", cars: "Cars", destinations: "Travel destinations", prefectures: "Japan prefectures", running_results: "Running results", site_copy: "Interface copy" })[slug],
-	labelSingular: ({ pages: "Page", profile: "Profile", projects: "Project", cars: "Car", destinations: "Destination", prefectures: "Prefecture", running_results: "Running result", site_copy: "Copy set" })[slug],
+	label: ({ pages: "Page content", profile: "Profile", projects: "Projects", cars: "Cars", destinations: "Travel destinations", prefectures: "Japan prefectures", running_results: "Running results", onsens: "Onsen log", site_copy: "Interface copy" })[slug],
+	labelSingular: ({ pages: "Page", profile: "Profile", projects: "Project", cars: "Car", destinations: "Destination", prefectures: "Prefecture", running_results: "Running result", onsens: "Onsen", site_copy: "Copy set" })[slug],
 	routable: false,
 	supports: ["drafts", "revisions", "search", "seo"],
 	fields: definition,
@@ -157,6 +165,7 @@ const content = {
 	destinations: destinations.map((item, index) => ({ id: `destination-${index + 1}`, slug: `destination-${index + 1}`, status: "published", data: { label: item.label, year: item.year, places: item.places, display_order: index } })),
 	prefectures: Object.entries(prefectureNames).map(([code, name]) => ({ id: `prefecture-${code}`, slug: `prefecture-${code}`, status: "published", data: { code, name, score: prefectureScores[code] ?? 0, color: colors[prefectureScores[code] ?? 0] } })),
 	running_results: running.map((result, index) => ({ id: `running-${index + 1}`, slug: `running-${index + 1}`, status: "published", data: { ...result, date: `${result.date}T00:00:00.000Z` } })),
+	onsens: onsens.map((item, index) => ({ id: `onsen-${index + 1}`, slug: `onsen-${index + 1}`, status: "published", data: { name: item.name, prefecture_code: item.prefecture_code, inn: item.inn || "", year: item.year || "", note: item.note || "" } })),
 	site_copy: [{ id: "main-copy", slug: "main-copy", status: "published", data: { values: uiCopy } }],
 };
 
