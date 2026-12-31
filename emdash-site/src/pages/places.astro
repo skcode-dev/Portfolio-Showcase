@@ -1,23 +1,18 @@
 ---
+import { env } from "cloudflare:workers";
 import mapSvg from "../../public/japan-prefectures.svg?raw";
 import Base from "../layouts/Base.astro";
 import PageIntro from "../components/PageIntro.astro";
 import { entries, pageContent, interfaceCopy } from "../lib/cms";
-import seededOnsens from "../data/onsens.json";
+import { getCmsOnsens } from "../lib/onsens-cms";
 
-const [page, copy, prefectures, cmsOnsens] = await Promise.all([
+const workerEnv = env as { DB?: D1Database };
+const [page, copy, prefectures, onsens] = await Promise.all([
 	pageContent("places"),
 	interfaceCopy(),
 	entries("prefectures", { limit: 100, orderBy: { code: "asc" } }),
-	entries("onsens", { limit: 200 }).catch(() => []),
+	getCmsOnsens(workerEnv.DB),
 ]);
-type OnsenItem = {
-	name: string;
-	prefecture_code: string;
-	inn?: string;
-	year?: string;
-	note?: string;
-};
 const regionOf = (code: string): string => {
 	const n = Number(code);
 	if (n >= 1 && n <= 7) return "hokkaido-tohoku";
@@ -34,18 +29,6 @@ const regionTabs = [
 	{ id: "west", label: "関西・中四国" },
 	{ id: "kyushu", label: "九州" },
 ];
-const onsens: OnsenItem[] = cmsOnsens.length
-	? cmsOnsens.map((entry: any) => ({
-			name: String(entry.data.name || ""),
-			prefecture_code: String(entry.data.prefecture_code || "").padStart(2, "0"),
-			inn: entry.data.inn ? String(entry.data.inn) : "",
-			year: entry.data.year ? String(entry.data.year) : "",
-			note: entry.data.note ? String(entry.data.note) : "",
-		}))
-	: (seededOnsens as OnsenItem[]).map((item) => ({
-			...item,
-			prefecture_code: String(item.prefecture_code).padStart(2, "0"),
-		}));
 const shortOnsenName = (name: string) => name.replace(/温泉$/, "");
 const prefNameByCode = new Map(
 	prefectures.map((p: any) => [String(p.data.code).padStart(2, "0"), String(p.data.name || "")]),

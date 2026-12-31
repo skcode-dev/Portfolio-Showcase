@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
 import { entries, profileContent } from "../../lib/cms";
 import { resolveGeminiConfig } from "../../lib/daily-news";
-import seededOnsens from "../../data/onsens.json";
+import { getCmsOnsens } from "../../lib/onsens-cms";
 
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX_REQUESTS = 15;
@@ -26,15 +26,15 @@ const PRESET_QUESTIONS: Record<string, string> = {
 	hobbies: "旅行（日本・海外）、車、ランニングなど、サイトに載っている趣味の記録を簡潔に紹介してください。",
 };
 
-async function buildPortfolioContext(): Promise<string> {
-	const [profile, projects, running, prefectures, cars, destinations, cmsOnsens] = await Promise.all([
+async function buildPortfolioContext(db?: D1Database): Promise<string> {
+	const [profile, projects, running, prefectures, cars, destinations, onsenData] = await Promise.all([
 		profileContent().catch(() => null),
 		entries("projects", { limit: 30, orderBy: { display_order: "asc" } }).catch(() => []),
 		entries("running_results", { limit: 20, orderBy: { date: "desc" } }).catch(() => []),
 		entries("prefectures", { limit: 50 }).catch(() => []),
 		entries("cars", { limit: 20, orderBy: { number: "desc" } }).catch(() => []),
 		entries("destinations", { limit: 50 }).catch(() => []),
-		entries("onsens", { limit: 100 }).catch(() => []),
+		getCmsOnsens(db).catch(() => []),
 	]);
 
 	const milestones = (profile?.career_milestones ?? [])
@@ -65,11 +65,8 @@ async function buildPortfolioContext(): Promise<string> {
 		.filter(Boolean)
 		.slice(0, 20)
 		.join(", ");
-	const onsenData = cmsOnsens.length
-		? cmsOnsens.map((o: any) => o.data)
-		: seededOnsens;
 	const onsenSummary = onsenData
-		.map((o: any) => `${o.name}${o.year ? `[${o.year}]` : ""}`)
+		.map((o) => `${o.name}${o.year ? `[${o.year}]` : ""}`)
 		.join(", ");
 
 	return [
@@ -90,7 +87,7 @@ async function buildPortfolioContext(): Promise<string> {
 }
 
 export const POST: APIRoute = async ({ request }) => {
-	const workerEnv = env as { GEMINI_API_KEY?: string; GEMINI_MODEL?: string };
+	const workerEnv = env as { DB?: D1Database; GEMINI_API_KEY?: string; GEMINI_MODEL?: string };
 	const { apiKey, model } = resolveGeminiConfig(workerEnv);
 
 	if (!apiKey) {
@@ -129,7 +126,7 @@ export const POST: APIRoute = async ({ request }) => {
 		});
 	}
 
-	const context = await buildPortfolioContext();
+	const context = await buildPortfolioContext(workerEnv.DB);
 
 	const systemInstruction = [
 		"あなたは Shota（ハンドルネーム: skCode）の個人ポートフォリオサイトの案内役AIです。",

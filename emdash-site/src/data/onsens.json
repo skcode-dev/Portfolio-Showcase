@@ -24,6 +24,7 @@
   { "prefecture_code": "22", "name": "赤沢温泉", "inn": "", "year": "2026" },
   { "prefecture_code": "23", "name": "西浦温泉", "inn": "末広", "year": "2024" },
   { "prefecture_code": "23", "name": "猿投温泉", "inn": "猿投温泉", "year": "2024" },
+  { "prefecture_code": "23", "name": "内海温泉", "inn": "", "year": "2026" },
   { "prefecture_code": "24", "name": "鳥羽温泉", "inn": "湯快リゾート", "year": "2016" },
   { "prefecture_code": "28", "name": "有馬温泉", "inn": "金の湯", "year": "2014" },
   { "prefecture_code": "28", "name": "湯村温泉", "inn": "湧泉の宿 ゆあむ", "year": "2023" },
